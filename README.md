@@ -9,16 +9,25 @@ Point your phone at what you want to photograph. The app:
 3. **Suggests aperture, shutter speed and ISO**, and explains which one matters most for that kind of shot and why.
 4. **Shows where each setting lives on the X-T50**, step by step, on a top-view diagram of the camera.
 5. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change.
+6. **Ask Claude (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
 
-Everything runs on your phone. No account, no network.
+Everything except Ask Claude runs on your phone, with no account and no network.
+
+### Ask Claude: cost and privacy
+
+- Off by default. Turn it on in Settings and paste an Anthropic API key (create one in the Claude Console at platform.claude.com). The key is stored in the iPhone Keychain and only sent to `api.anthropic.com`.
+- Nothing is sent unless you tap the button. Each tap is one request: a photo downscaled to 1024px plus the light reading, at low effort with a short structured answer.
+- Pick the model in Settings. Rough cost per ask: Opus 5.5 about 3¢, Sonnet 5.5 about 1.5¢, Haiku 5.5 under 0.1¢. The app shows the actual cost of each answer and a running total.
 
 ## Screenshots
 
 | Meter & suggestion | Where to set it | Practice mode |
 |---|---|---|
 | <img src="docs/screenshots/01-meter-landscape.png" width="240"> | <img src="docs/screenshots/02-camera-steps.png" width="240"> | <img src="docs/screenshots/03-practice-mode.png" width="240"> |
-| **Night on a tripod** | **Lens settings** | **Low light (dark mode)** |
+| **Night on a tripod** | **Settings** | **Low light (dark mode)** |
 | <img src="docs/screenshots/04-night-tripod.png" width="240"> | <img src="docs/screenshots/05-settings.png" width="240"> | <img src="docs/screenshots/06-low-light-dark.png" width="240"> |
+| **Ask Claude (tricky light)** | | |
+| <img src="docs/screenshots/07-ask-claude.png" width="240"> | | |
 
 Screenshots come from the iOS Simulator in demo mode (it has no camera, so the app shows an illustrated scene and a fixed light reading). CI regenerates them on every build: see the `screenshots` artifact, or run `scripts/screenshots.sh` on a Mac.
 

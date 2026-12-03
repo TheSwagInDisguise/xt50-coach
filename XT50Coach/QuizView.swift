@@ -126,9 +126,10 @@ struct SettingsView: View {
                     if claudeEnabled {
                         Picker("Model", selection: $claudeModelID) {
                             ForEach(ClaudeModel.allCases) { model in
-                                Text("\(model.title) · ≈\(model.estimateLabel)/ask").tag(model.rawValue)
+                                Text("\(model.title) · ≈\(model.estimateLabel) per ask").tag(model.rawValue)
                             }
                         }
+                        .pickerStyle(.navigationLink)
                         if let hint = savedKeyHint {
                             LabeledContent("API key", value: hint)
                             Button("Remove key", role: .destructive) {
