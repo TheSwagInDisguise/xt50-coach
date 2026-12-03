@@ -57,9 +57,29 @@ jobs:
           name: XT50Coach-unsigned-ipa
           path: XT50Coach-unsigned.ipa
 
+      - name: Decide release tag
+        id: rel
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)".*/\1/p' project.yml | head -1)
+            if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release v$VERSION already exists; bump MARKETING_VERSION in project.yml to publish a new one."
+            else
+              echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.rel.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: X-T50 Coach ${{ steps.rel.outputs.tag }}
           files: XT50Coach-unsigned.ipa
           generate_release_notes: true

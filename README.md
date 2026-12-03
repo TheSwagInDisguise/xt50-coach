@@ -21,7 +21,7 @@ Every tagged release has an **unsigned** `.ipa` attached ([Releases](../../relea
 CI (`.github/workflows/build.yml`) runs on macOS, generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen), builds without code signing and packages `Payload/XT50Coach.app` into an `.ipa`.
 
 - Push to `main`: the IPA is attached to the workflow run as an artifact.
-- Push a tag like `v0.1.0`: a GitHub Release is created with the IPA attached.
+- When `MARKETING_VERSION` in `project.yml` changes (e.g. to `0.2.0`), the next push to `main` creates the release `v0.2.0` with the IPA attached. Pushing a `v*` tag also publishes a release.
 
 To build locally:
 
