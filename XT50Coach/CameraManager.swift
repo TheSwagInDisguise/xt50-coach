@@ -21,7 +21,20 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private var lastPublish = Date.distantPast
     private var lastClassify = Date.distantPast
 
+    /// Demo mode: always on in the Simulator (no camera), or launch with `-demo YES`.
+    static let isDemo: Bool = {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return UserDefaults.standard.bool(forKey: "demo")
+        #endif
+    }()
+
     func start() {
+        if Self.isDemo {
+            loadDemo()
+            return
+        }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             sessionQueue.async { self.configureAndRun() }
@@ -36,6 +49,19 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         default:
             permissionDenied = true
         }
+    }
+
+    /// Fake reading for the Simulator and screenshots. Override with `-demoEV 12 -demoShot landscape`.
+    private func loadDemo() {
+        let defaults = UserDefaults.standard
+        let ev = defaults.object(forKey: "demoEV") != nil ? defaults.double(forKey: "demoEV") : 13
+        let shot = ShotType(rawValue: defaults.string(forKey: "demoShot") ?? "") ?? .landscape
+        let phoneISO = ev < 8 ? 800.0 : 50.0
+        let t = ExposureEngine.time(n: 1.8, iso: phoneISO, ev: ev)
+        ev100 = ev
+        phoneReading = "Demo · iPhone: f/1.8 · \(Scales.shutterLabel(t)) · ISO \(Int(phoneISO))"
+        detectedShot = shot
+        detectedReason = "demo scene"
     }
 
     func stop() {

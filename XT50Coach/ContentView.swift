@@ -20,17 +20,20 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    preview
-                    shotPicker
-                    if let ev {
-                        results(ev: ev)
-                    } else if !camera.permissionDenied {
-                        ProgressView("Metering…").frame(maxWidth: .infinity)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        preview
+                        shotPicker
+                        if let ev {
+                            results(ev: ev)
+                        } else if !camera.permissionDenied {
+                            ProgressView("Metering…").frame(maxWidth: .infinity)
+                        }
                     }
+                    .padding()
                 }
-                .padding()
+                .onAppear { applyDemoState(proxy: proxy) }
             }
             .navigationTitle("X-T50 Coach")
             .navigationBarTitleDisplayMode(.inline)
@@ -42,6 +45,7 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showSettings) { SettingsView(lensID: $lensID) }
         }
+        .sensoryFeedback(.impact, trigger: isLocked)
         .onAppear { camera.start() }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .active { camera.start() } else if newPhase == .background { camera.stop() }
@@ -57,7 +61,13 @@ struct ContentView: View {
     private var preview: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .bottom) {
-                CameraPreview(session: camera.session)
+                Group {
+                    if CameraManager.isDemo {
+                        DemoSceneView(shot: shot)
+                    } else {
+                        CameraPreview(session: camera.session)
+                    }
+                }
                     .frame(height: 280)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                 HStack {
@@ -145,11 +155,14 @@ struct ContentView: View {
         }
         .onChange(of: practiceMode) { _, _ in revealed = false }
 
-        if practiceMode {
-            QuizView(answer: rec, lens: lens, revealed: $revealed)
-        } else {
-            RecommendationCard(rec: rec)
+        Group {
+            if practiceMode {
+                QuizView(answer: rec, lens: lens, revealed: $revealed)
+            } else {
+                RecommendationCard(rec: rec)
+            }
         }
+        .id("results")
 
         if !practiceMode || revealed {
             VStack(alignment: .leading, spacing: 10) {
@@ -166,6 +179,31 @@ struct ContentView: View {
             }
             .padding()
             .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+            .id("steps")
+        }
+    }
+
+    /// Lets CI drive the UI for screenshots via launch arguments (demo mode only).
+    private func applyDemoState(proxy: ScrollViewProxy) {
+        guard CameraManager.isDemo else { return }
+        let defaults = UserDefaults.standard
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            if let id = defaults.string(forKey: "demoLens"), Lens.all.contains(where: { $0.id == id }) { lensID = id }
+            practiceMode = defaults.bool(forKey: "demoPractice")
+            if defaults.bool(forKey: "demoLock") {
+                lockedEV = camera.ev100
+                lockedShot = camera.detectedShot
+            }
+            if let step = defaults.string(forKey: "demoStep") { selectedControl = CameraControl(rawValue: step) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                revealed = defaults.bool(forKey: "demoRevealed")
+                showSettings = defaults.bool(forKey: "demoSettings")
+                if let target = defaults.string(forKey: "demoScroll") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        proxy.scrollTo(target, anchor: .top)
+                    }
+                }
+            }
         }
     }
 }
