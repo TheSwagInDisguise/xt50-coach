@@ -36,16 +36,19 @@ struct QuizView: View {
             .disabled(revealed)
 
             if !revealed {
-                Button("Check my guess") { withAnimation { revealed = true } }
-                    .buttonStyle(.borderedProminent)
+                Button { withAnimation(.snappy) { revealed = true } } label: {
+                    Text("Check my guess").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
             } else {
-                RecommendationCard(rec: answer)
+                Text(answer.reasoning).font(.callout).foregroundStyle(.secondary)
                 feedback
                 Button("Try again") { withAnimation { revealed = false } }
             }
         }
-        .padding()
-        .background(Color(uiColor: .tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .card()
         .onAppear {
             if guessN < lens.widest { guessN = Scales.apertures.first { $0 >= lens.widest - 0.01 } ?? 5.6 }
         }

@@ -29,8 +29,10 @@ struct ClaudePanel: View {
                         .foregroundStyle(.secondary)
                 }
                 TextField("Anything tricky? e.g. \"sunset behind my friend\" (optional)", text: $note, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
                     .font(.subheadline)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                     .lineLimit(1...3)
 
                 Button {
@@ -49,6 +51,8 @@ struct ClaudePanel: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
                 .disabled(assistant.isLoading || !enabled)
 
                 if let error = assistant.errorMessage {
@@ -62,8 +66,7 @@ struct ClaudePanel: View {
                 adviceCard(advice)
             }
         }
-        .padding()
-        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .card()
     }
 
     private func adviceCard(_ advice: ClaudeAdvice) -> some View {
@@ -92,7 +95,9 @@ struct ClaudePanel: View {
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
-            Text(advice.explanation).font(.footnote)
+            if !assistant.useAdvice {
+                Text(advice.explanation).font(.footnote)
+            }
             if !advice.focusTip.isEmpty {
                 Label(advice.focusTip, systemImage: "scope").font(.footnote)
             }

@@ -8,14 +8,22 @@ BUNDLE_ID="com.xt50coach.app"
 mkdir -p "$OUT"
 
 UDID=$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
+import json, re, sys
 devices = json.load(sys.stdin)["devices"]
-cands = sorted((rt, d["name"], d["udid"]) for rt, ds in devices.items() if "iOS" in rt
-               for d in ds if d["name"].startswith("iPhone"))
-preferred = [c for c in cands if c[1] in ("iPhone 16 Pro", "iPhone 17 Pro", "iPhone 16", "iPhone 15 Pro")]
-rt, name, udid = (preferred or cands)[-1]
-print(udid)
-print(f"Using {name} ({rt})", file=sys.stderr)
+def version(rt):
+    m = re.search(r"iOS-(\d+)-(\d+)", rt)
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+runtimes = sorted((rt for rt, ds in devices.items() if "iOS" in rt and any(d["name"].startswith("iPhone") for d in ds)),
+                  key=version)
+if not runtimes or version(runtimes[-1])[0] < 26:
+    sys.exit("No iOS 26+ simulator runtime available")
+rt = runtimes[-1]
+phones = [d for d in devices[rt] if d["name"].startswith("iPhone")]
+preferred = ["iPhone 18 Pro Max", "iPhone 17 Pro Max", "iPhone 18 Pro", "iPhone 17 Pro", "iPhone 16 Pro Max"]
+phones.sort(key=lambda d: preferred.index(d["name"]) if d["name"] in preferred else len(preferred))
+phone = phones[0]
+print(phone["udid"])
+print("Using", phone["name"], rt, file=sys.stderr)
 ')
 
 xcodebuild \
@@ -39,12 +47,12 @@ shot() {
 }
 
 xcrun simctl ui "$UDID" appearance light
-shot 01-meter-landscape -demoShot landscape -demoEV 14
-shot 02-camera-steps    -demoShot portrait -demoEV 12 -demoLock YES -demoScroll steps -demoStep apertureRing
-shot 03-practice-mode   -demoShot action -demoEV 11 -demoPractice YES -demoRevealed YES -demoScroll results
-shot 04-night-tripod    -demoShot night -demoEV 1 -demoScroll results
+shot 01-viewfinder      -demoShot landscape -demoEV 14
+shot 02-camera-steps    -demoShot portrait -demoEV 12 -demoLock YES -demoDetent large -demoScroll steps -demoStep apertureRing
+shot 03-practice-mode   -demoShot action -demoEV 11 -demoPractice YES -demoRevealed YES -demoDetent large -demoScroll results
+shot 04-night-tripod    -demoShot night -demoEV 1 -demoDetent medium
 shot 05-settings        -demoShot everyday -demoEV 12 -demoSettings YES -claudeEnabled YES
-shot 07-ask-claude      -demoShot portrait -demoEV 13 -claudeEnabled YES -demoClaude YES -demoScroll claude
+shot 07-ask-claude      -demoShot portrait -demoEV 13 -claudeEnabled YES -demoClaude YES -demoDetent large -demoScroll claude
 xcrun simctl ui "$UDID" appearance dark
-shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35
+shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium
 xcrun simctl ui "$UDID" appearance light

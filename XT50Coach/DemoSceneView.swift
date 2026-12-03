@@ -94,14 +94,5 @@ struct DemoSceneView: View {
                 break
             }
         }
-        .overlay(alignment: .topLeading) {
-            Text("DEMO SCENE")
-                .font(.caption2.bold())
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(.black.opacity(0.5), in: Capsule())
-                .foregroundStyle(.white)
-                .padding(10)
-        }
     }
 }
