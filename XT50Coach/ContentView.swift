@@ -2,6 +2,9 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var camera = CameraManager()
+    @StateObject private var claude = ClaudeAssistant()
+    @AppStorage("claudeEnabled") private var claudeEnabled = false
+    @AppStorage("claudeModel") private var claudeModelID = ClaudeModel.opus.rawValue
     @AppStorage("lensID") private var lensID = Lens.all[0].id
     @State private var manualShot: ShotType?
     @State private var lockedEV: Double?
@@ -17,6 +20,7 @@ struct ContentView: View {
     private var autoShot: ShotType { lockedShot ?? camera.detectedShot ?? .everyday }
     private var shot: ShotType { manualShot ?? autoShot }
     private var isLocked: Bool { lockedEV != nil }
+    private var claudeModel: ClaudeModel { ClaudeModel(rawValue: claudeModelID) ?? .opus }
 
     var body: some View {
         NavigationStack {
@@ -43,7 +47,9 @@ struct ContentView: View {
                         .accessibilityLabel("Settings")
                 }
             }
-            .sheet(isPresented: $showSettings) { SettingsView(lensID: $lensID) }
+            .sheet(isPresented: $showSettings) {
+                SettingsView(lensID: $lensID, claudeEnabled: $claudeEnabled, claudeModelID: $claudeModelID)
+            }
         }
         .sensoryFeedback(.impact, trigger: isLocked)
         .onAppear { camera.start() }
@@ -147,8 +153,11 @@ struct ContentView: View {
 
     @ViewBuilder
     private func results(ev: Double) -> some View {
-        let rec = ExposureEngine.recommend(ev: ev, shot: shot, lens: lens)
-        let steps = Guidance.steps(for: rec, shot: shot, lens: lens)
+        let baseline = ExposureEngine.recommend(ev: ev, shot: shot, lens: lens)
+        let claudeActive = !practiceMode && claude.useAdvice && claude.advice != nil
+        let rec = claudeActive ? claude.advice!.recommendation(lens: lens) : baseline
+        let stepShot = claudeActive ? (claude.advice!.shot ?? shot) : shot
+        let steps = Guidance.steps(for: rec, shot: stepShot, lens: lens)
 
         Toggle(isOn: $practiceMode) {
             Label("Guess first (practice mode)", systemImage: "graduationcap")
@@ -157,16 +166,32 @@ struct ContentView: View {
 
         Group {
             if practiceMode {
-                QuizView(answer: rec, lens: lens, revealed: $revealed)
+                QuizView(answer: baseline, lens: lens, revealed: $revealed)
             } else {
-                RecommendationCard(rec: rec)
+                RecommendationCard(rec: baseline)
             }
         }
         .id("results")
 
+        if !practiceMode {
+            ClaudePanel(assistant: claude, enabled: claudeEnabled, model: claudeModel, lens: lens,
+                        onAsk: { note in
+                            claude.ask(camera: camera, ev: ev, shot: shot, baseline: baseline, lens: lens,
+                                       note: note, model: claudeModel)
+                        },
+                        openSettings: { showSettings = true })
+                .id("claude")
+        }
+
         if !practiceMode || revealed {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Set it on your X-T50").font(.headline)
+                HStack {
+                    Text("Set it on your X-T50").font(.headline)
+                    if claudeActive {
+                        Spacer()
+                        Label("Claude", systemImage: "sparkles").font(.caption.bold()).foregroundStyle(Color.accentColor)
+                    }
+                }
                 Text("Lens: \(lens.name)").font(.caption).foregroundStyle(.secondary)
                 CameraDiagram(highlight: selectedControl ?? steps.first?.control)
                     .padding(.vertical, 4)
@@ -195,6 +220,10 @@ struct ContentView: View {
                 lockedShot = camera.detectedShot
             }
             if let step = defaults.string(forKey: "demoStep") { selectedControl = CameraControl(rawValue: step) }
+            if defaults.bool(forKey: "demoClaude") {
+                claude.advice = .demo
+                claude.lastCost = 0.021
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 revealed = defaults.bool(forKey: "demoRevealed")
                 showSettings = defaults.bool(forKey: "demoSettings")

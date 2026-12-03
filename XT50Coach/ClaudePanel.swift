@@ -1,0 +1,114 @@
+import SwiftUI
+
+/// The opt-in "Ask Claude" section. Nothing is sent unless the user taps the button.
+struct ClaudePanel: View {
+    @ObservedObject var assistant: ClaudeAssistant
+    let enabled: Bool
+    let model: ClaudeModel
+    let lens: Lens
+    let onAsk: (String) -> Void
+    let openSettings: () -> Void
+
+    @State private var note = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Tricky light? Ask Claude", systemImage: "sparkles")
+                .font(.headline)
+
+            if !enabled && assistant.advice == nil {
+                Text("For backlight, snow, sunsets or stage lights, Claude can look at the scene and adjust the settings. It's off by default and only runs when you tap it, using your own API key.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Set up in Settings", action: openSettings)
+                    .font(.subheadline)
+            } else {
+                if assistant.advice == nil {
+                    Text("Claude looks at this frame and the light reading. Each tap is one request.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                TextField("Anything tricky? e.g. \"sunset behind my friend\" (optional)", text: $note, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.subheadline)
+                    .lineLimit(1...3)
+
+                Button {
+                    onAsk(note)
+                } label: {
+                    HStack {
+                        if assistant.isLoading {
+                            ProgressView().tint(.white)
+                            Text("Asking Claude…")
+                        } else {
+                            Image(systemName: "sparkles")
+                            Text(assistant.advice == nil ? "Ask Claude" : "Ask again")
+                            Text("· ≈\(model.estimateLabel)").foregroundStyle(.white.opacity(0.8))
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(assistant.isLoading || !enabled)
+
+                if let error = assistant.errorMessage {
+                    Label(error, systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+
+            if let advice = assistant.advice {
+                adviceCard(advice)
+            }
+        }
+        .padding()
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func adviceCard(_ advice: ClaudeAdvice) -> some View {
+        let rec = advice.recommendation(lens: lens)
+        return VStack(alignment: .leading, spacing: 8) {
+            Divider()
+            HStack {
+                Text(advice.sceneSummary).font(.subheadline.bold())
+                Spacer()
+                if let cost = assistant.lastCost {
+                    Text(ClaudeModel.format(cost))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+            HStack {
+                pill(Scales.apertureLabel(rec.aperture))
+                pill(Scales.shutterLabel(rec.shutter))
+                pill("ISO \(rec.iso)")
+                if abs(advice.meterBiasStops) >= 0.3 {
+                    pill(String(format: "%+.1f EV", advice.meterBiasStops))
+                }
+            }
+            if !advice.trickyLight.isEmpty {
+                Label(advice.trickyLight, systemImage: "sun.max.trianglebadge.exclamationmark")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
+            Text(advice.explanation).font(.footnote)
+            if !advice.focusTip.isEmpty {
+                Label(advice.focusTip, systemImage: "scope").font(.footnote)
+            }
+            if advice.meteringMode != "multi" {
+                Label("Metering: \(advice.meteringLabel)", systemImage: "camera.metering.spot").font(.footnote)
+            }
+            Toggle("Use Claude's settings in the steps below", isOn: $assistant.useAdvice)
+                .font(.footnote)
+        }
+    }
+
+    private func pill(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline.bold().monospacedDigit())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Color.accentColor.opacity(0.15), in: Capsule())
+    }
+}

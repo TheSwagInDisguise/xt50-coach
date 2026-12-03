@@ -1,5 +1,7 @@
 import AVFoundation
 import Combine
+import CoreImage
+import UIKit
 import Vision
 
 /// Uses the iPhone camera as a reflected light meter and on-device scene recogniser.
@@ -20,6 +22,9 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private var smoothedEV: Double?
     private var lastPublish = Date.distantPast
     private var lastClassify = Date.distantPast
+    /// Pending request for a still frame; only touched on `videoQueue`.
+    private var snapshotHandler: ((Data?) -> Void)?
+    private static let ciContext = CIContext()
 
     /// Demo mode: always on in the Simulator (no camera), or launch with `-demo YES`.
     static let isDemo: Bool = {
@@ -64,6 +69,28 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         detectedReason = "demo scene"
     }
 
+    /// Grabs the next camera frame as a downscaled JPEG (long side 1024px keeps Claude's image tokens low).
+    func captureJPEG(completion: @escaping (Data?) -> Void) {
+        videoQueue.async {
+            if self.session.isRunning {
+                self.snapshotHandler = completion
+            } else {
+                DispatchQueue.main.async { completion(nil) }
+            }
+        }
+    }
+
+    private static func jpeg(from pixels: CVPixelBuffer, maxDimension: CGFloat) -> Data? {
+        var image = CIImage(cvPixelBuffer: pixels).oriented(.right)
+        let longest = max(image.extent.width, image.extent.height)
+        if longest > maxDimension {
+            let scale = maxDimension / longest
+            image = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        }
+        guard let cgImage = ciContext.createCGImage(image, from: image.extent) else { return nil }
+        return UIImage(cgImage: cgImage).jpegData(compressionQuality: 0.7)
+    }
+
     func stop() {
         sessionQueue.async {
             if self.session.isRunning { self.session.stopRunning() }
@@ -105,6 +132,11 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
+        if let handler = snapshotHandler, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) {
+            snapshotHandler = nil
+            let data = Self.jpeg(from: pixels, maxDimension: 1024)
+            DispatchQueue.main.async { handler(data) }
+        }
         guard let cam = device else { return }
         let t = CMTimeGetSeconds(cam.exposureDuration)
         let iso = Double(cam.iso)

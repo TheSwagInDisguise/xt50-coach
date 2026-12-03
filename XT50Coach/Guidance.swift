@@ -17,10 +17,17 @@ enum Guidance {
     static func steps(for r: Recommendation, shot: ShotType, lens: Lens) -> [ControlStep] {
         var steps: [ControlStep] = []
 
+        let biasNote: String
+        if abs(r.meterBias) >= 0.3 {
+            let stops = String(format: "%+.1f", r.meterBias)
+            biasNote = " With these settings the camera's exposure scale will read about \(stops). That's deliberate: it compensates for the tricky light."
+        } else {
+            biasNote = ""
+        }
         steps.append(ControlStep(
             control: .expCompDial,
             title: "Exposure compensation dial → 0",
-            detail: "Top plate, far right. Keep it at 0 so the camera's exposure meter agrees with these settings."))
+            detail: "Top plate, far right. Keep it at 0 so the camera's exposure meter agrees with these settings." + biasNote))
 
         // Shutter speed
         let t = r.shutter
@@ -68,6 +75,13 @@ enum Guidance {
             control: .qButton,
             title: "ISO → \(r.iso)",
             detail: "Turn Auto ISO off and set ISO \(r.iso). Quickest way: press Q (back of the camera) and pick ISO. If you've assigned ISO to a command dial, use that instead."))
+
+        if let metering = r.metering {
+            steps.append(ControlStep(
+                control: .qButton,
+                title: "Metering → \(metering)",
+                detail: "Press Q and choose Photometry (metering) → \(metering), so the camera measures the part of the scene that matters."))
+        }
 
         // Film simulation
         let sim = shot.filmSim

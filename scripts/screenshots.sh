@@ -43,7 +43,8 @@ shot 01-meter-landscape -demoShot landscape -demoEV 14
 shot 02-camera-steps    -demoShot portrait -demoEV 12 -demoLock YES -demoScroll steps -demoStep apertureRing
 shot 03-practice-mode   -demoShot action -demoEV 11 -demoPractice YES -demoRevealed YES -demoScroll results
 shot 04-night-tripod    -demoShot night -demoEV 1 -demoScroll results
-shot 05-settings        -demoShot everyday -demoEV 12 -demoSettings YES
+shot 05-settings        -demoShot everyday -demoEV 12 -demoSettings YES -claudeEnabled YES
+shot 07-ask-claude      -demoShot portrait -demoEV 13 -claudeEnabled YES -demoClaude YES -demoScroll claude
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35
 xcrun simctl ui "$UDID" appearance light

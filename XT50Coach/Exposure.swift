@@ -121,6 +121,10 @@ struct Recommendation: Equatable {
     var priority: String
     var reasoning: String
     var warnings: [String]
+    /// Stops brighter (+) or darker (-) than the meter, deliberately (from Claude's advice).
+    var meterBias: Double = 0
+    /// Suggested metering mode, if not the default multi-segment.
+    var metering: String? = nil
 }
 
 enum ExposureEngine {
