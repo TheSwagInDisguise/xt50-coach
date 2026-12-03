@@ -13,9 +13,9 @@ enum ClaudeModel: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .opus: return "Claude Opus 5.5 (best)"
-        case .sonnet: return "Claude Sonnet 5.5 (balanced)"
-        case .haiku: return "Claude Haiku 5.5 (cheapest)"
+        case .opus: return "Opus 5.5"
+        case .sonnet: return "Sonnet 5.5"
+        case .haiku: return "Haiku 5.5"
         }
     }
 

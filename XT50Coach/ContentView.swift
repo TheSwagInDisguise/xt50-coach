@@ -51,6 +51,7 @@ struct ContentView: View {
                 SettingsView(lensID: $lensID, claudeEnabled: $claudeEnabled, claudeModelID: $claudeModelID)
             }
         }
+        .tint(Color.accentColor)
         .sensoryFeedback(.impact, trigger: isLocked)
         .onAppear { camera.start() }
         .onChange(of: phase) { _, newPhase in

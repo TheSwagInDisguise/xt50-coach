@@ -118,6 +118,7 @@ struct SettingsView: View {
                     Picker("Lens", selection: $lensID) {
                         ForEach(Lens.all) { Text($0.name).tag($0.id) }
                     }
+                    .pickerStyle(.navigationLink)
                 }
 
                 Section {
@@ -125,7 +126,7 @@ struct SettingsView: View {
                     if claudeEnabled {
                         Picker("Model", selection: $claudeModelID) {
                             ForEach(ClaudeModel.allCases) { model in
-                                Text("\(model.title) · ≈\(model.estimateLabel)").tag(model.rawValue)
+                                Text("\(model.title) · ≈\(model.estimateLabel)/ask").tag(model.rawValue)
                             }
                         }
                         if let hint = savedKeyHint {
@@ -171,6 +172,7 @@ struct SettingsView: View {
             }
             .onAppear(perform: refreshHint)
         }
+        .tint(Color.accentColor)
     }
 
     private func refreshHint() {
