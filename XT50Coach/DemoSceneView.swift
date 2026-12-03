@@ -23,10 +23,10 @@ struct DemoSceneView: View {
                     let r: CGFloat = i % 5 == 0 ? 1.6 : 1
                     ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r * 2, height: r * 2)), with: .color(.white.opacity(0.85)))
                 }
-                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.76, y: h * 0.10, width: h * 0.14, height: h * 0.14)),
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.72, y: h * 0.16, width: w * 0.18, height: w * 0.18)),
                          with: .color(Color(red: 0.98, green: 0.95, blue: 0.82)))
             } else {
-                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.72, y: h * 0.16, width: h * 0.18, height: h * 0.18)),
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.68, y: h * 0.17, width: w * 0.2, height: w * 0.2)),
                          with: .color(Color(red: 1, green: 0.93, blue: 0.6)))
             }
 

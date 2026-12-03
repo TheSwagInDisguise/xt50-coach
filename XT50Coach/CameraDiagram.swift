@@ -9,7 +9,7 @@ struct CameraDiagram: View {
     private static let minX: CGFloat = -10
     private static let maxX: CGFloat = 134
     private static let minY: CGFloat = -6
-    private static let maxY: CGFloat = 196
+    private static let maxY: CGFloat = 202
     private static let rearY: CGFloat = 104
 
     private enum Shape {
