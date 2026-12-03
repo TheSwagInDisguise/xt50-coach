@@ -13,20 +13,27 @@ struct QuizView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("What would you set?").font(.headline)
-            HStack {
-                Picker("Aperture", selection: $guessN) {
-                    ForEach(Scales.apertures.filter { $0 >= lens.widest - 0.01 }, id: \.self) {
-                        Text(Scales.apertureLabel($0)).tag($0)
+            HStack(alignment: .top) {
+                guessColumn("Aperture") {
+                    Picker("Aperture", selection: $guessN) {
+                        ForEach(Scales.apertures.filter { $0 >= lens.widest - 0.01 }, id: \.self) {
+                            Text(Scales.apertureLabel($0)).tag($0)
+                        }
                     }
                 }
-                Picker("Shutter", selection: $guessT) {
-                    ForEach(Scales.shutters, id: \.self) { Text(Scales.shutterLabel($0)).tag($0) }
+                guessColumn("Shutter") {
+                    Picker("Shutter", selection: $guessT) {
+                        ForEach(Scales.shutters, id: \.self) { Text(Scales.shutterLabel($0)).tag($0) }
+                    }
                 }
-                Picker("ISO", selection: $guessISO) {
-                    ForEach(Scales.isos, id: \.self) { Text("ISO \($0)").tag($0) }
+                guessColumn("ISO") {
+                    Picker("ISO", selection: $guessISO) {
+                        ForEach(Scales.isos, id: \.self) { Text("\($0)").tag($0) }
+                    }
                 }
             }
             .pickerStyle(.menu)
+            .disabled(revealed)
 
             if !revealed {
                 Button("Check my guess") { withAnimation { revealed = true } }
@@ -42,6 +49,14 @@ struct QuizView: View {
         .onAppear {
             if guessN < lens.widest { guessN = Scales.apertures.first { $0 >= lens.widest - 0.01 } ?? 5.6 }
         }
+    }
+
+    private func guessColumn<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 2) {
+            content()
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var feedback: some View {

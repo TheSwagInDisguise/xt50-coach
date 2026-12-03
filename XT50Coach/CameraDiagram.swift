@@ -31,7 +31,7 @@ struct CameraDiagram: View {
                     .position(x: size.width * 0.45, y: size.height * 0.79)
 
                 part(.apertureRing, "Aperture ring", x: 0.45, y: 0.76, w: 0.29, h: 0.05, circle: false,
-                     lx: 0.17, ly: 0.76, size: size)
+                     lx: 0.13, ly: 0.76, size: size)
                 part(.filmSimDial, "Film sim", x: 0.18, y: 0.43, w: 0.13, h: 0.13, circle: true,
                      lx: 0.18, ly: 0.57, size: size)
                 part(.shutterDial, "Shutter", x: 0.68, y: 0.43, w: 0.15, h: 0.15, circle: true,
