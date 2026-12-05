@@ -54,7 +54,7 @@ shot 04-night-tripod    -demoShot night -demoEV 1 -demoDetent medium
 shot 05-settings        -demoShot everyday -demoEV 12 -demoSettings YES -claudeEnabled YES
 shot 07-ask-claude      -demoShot portrait -demoEV 13 -claudeEnabled YES -demoClaude YES -demoDetent large -demoScroll claude
 shot 08-full-auto       -demoShot landscape -demoEV 13 -demoDetent large
-shot 09-astro           -demoShot astro -demoEV -6 -demoLock YES -demoDetent large -demoScroll steps -demoStep focusSelector
+shot 09-astro           -demoShot astro -demoManualShot astro -demoEV -6 -demoDetent large -demoStep focusSelector
 shot 10-manual          -demoShot everyday -demoEV 12 -demoManual YES
 shot 11-ask-gemini      -demoShot portrait -demoEV 13 -claudeEnabled YES -aiProvider gemini -demoClaude YES -demoDetent large -demoScroll claude
 xcrun simctl ui "$UDID" appearance dark

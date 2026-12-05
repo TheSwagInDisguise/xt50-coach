@@ -5,35 +5,49 @@ An iPhone app that teaches you how to shoot in full manual on a Fujifilm X-T50.
 <p align="center">
   <img src="docs/screenshots/01-viewfinder.png" width="250" alt="Viewfinder with suggested settings">
   <img src="docs/screenshots/02-camera-steps.png" width="250" alt="Step-by-step guide with X-T50 reference drawing">
-  <img src="docs/screenshots/07-ask-claude.png" width="250" alt="Ask Claude for tricky light">
+  <img src="docs/screenshots/09-astro.png" width="250" alt="Astro mode steps">
 </p>
 
 Point your phone at what you want to photograph. The app:
 
 1. **Meters the light**: it reads the exposure the iPhone camera picks and converts it to a scene brightness (EV).
-2. **Works out what you're shooting** (portrait, landscape, action, everyday, low light or night) using Apple's on-device Vision framework. You can also pick the type yourself.
-3. **Suggests aperture, shutter speed and ISO**, and explains which one matters most for that kind of shot and why.
-4. **Shows where each setting lives on the X-T50**, step by step, on an engineering-style reference drawing (top and rear views) with the right control highlighted.
-5. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change.
-6. **Ask Claude (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
+2. **Full Auto** watches the scene with Apple's on-device Vision framework and shows what it sees: brightness, faces and recognised objects. It picks the shot type (portrait, landscape, action, everyday, low light, night or astro), switching only after it has seen the same thing a few times in a row so it doesn't flicker. You can also pick the type yourself.
+3. **Suggests aperture, shutter speed and ISO**, and explains which one matters most for that kind of shot and why. Night-time shooting has three separate modes:
+   - **Low light**: handheld, wide open, ISO as high as needed.
+   - **Night (tripod)**: low ISO and a long exposure.
+   - **Astro**: wide open, the longest shutter before stars trail at your lens's widest focal length, high ISO, manual focus on a star.
+4. **Shows where each setting lives on the X-T50**, step by step, on an engineering-style reference drawing (top and rear views) with the right control highlighted. Menu paths follow the owner's manual, and each step links to the relevant manual page.
+5. **X-T50 manual in the app**: open Fujifilm's online manual, download the official PDF to your phone for offline reading (searchable), and work through a setup checklist for manual shooting.
+6. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change.
+7. **Ask AI (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude** or **Ask Gemini**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
 
-Everything except Ask Claude runs on your phone, with no account and no network.
+Everything except Ask AI and the manual runs on your phone, with no account and no network.
 
-### Ask Claude: cost and privacy
+### Ask AI: cost and privacy
 
-- Off by default. Turn it on in Settings and paste an Anthropic API key (create one in the Claude Console at platform.claude.com). The key is stored in the iPhone Keychain and only sent to `api.anthropic.com`.
-- Nothing is sent unless you tap the button. Each tap is one request: a photo downscaled to 1024px plus the light reading, at low effort with a short structured answer.
-- Pick the model in Settings. Rough cost per ask: Opus 5.5 about 3¢, Sonnet 5.5 about 1.5¢, Haiku 5.5 under 0.1¢. The app shows the actual cost of each answer and a running total.
+- Off by default. Turn it on in Settings, choose Claude or Gemini, and paste that provider's API key. Get a Claude key from the Claude Console (platform.claude.com) and a Gemini key from Google AI Studio (aistudio.google.com). Keys are stored in the iPhone Keychain and only sent to `api.anthropic.com` or `generativelanguage.googleapis.com`.
+- Nothing is sent unless you tap the button. Each tap is one request: a photo downscaled to 1024px plus the light reading, with low thinking effort and a short structured answer. Gemini requests are sent with storage turned off.
+- Pick the model in Settings. Rough cost per ask:
+  - Claude: Opus 5.5 about 3¢, Sonnet 5.5 about 1.5¢, Haiku 5.5 under 0.1¢.
+  - Gemini: 4 Carbon about 3¢, 4 Neon about 2¢, 4 Hydrogen about 1¢, 3.5 Flash-Lite about 0.3¢.
+  - Hydrogen and Flash-Lite also work on Google's free tier, but Google may use free-tier requests to improve its products.
+  - The app shows the cost of each answer and a running total per provider.
+
+### The manual
+
+The app doesn't include or copy Fujifilm's manual. It opens the official pages from fujifilm-dsc.com. "Download PDF" fetches Fujifilm's PDF straight to your phone. The setup checklist and step text are the app's own wording.
 
 ## Screenshots
 
-| Viewfinder | Where to set it | Practice mode |
+| Viewfinder | Full Auto | Where to set it |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/01-viewfinder.png" width="250"> | <img src="docs/screenshots/02-camera-steps.png" width="250"> | <img src="docs/screenshots/03-practice-mode.png" width="250"> |
-| **Night on a tripod** | **Ask Claude** | **Low light, dark mode** |
-| <img src="docs/screenshots/04-night-tripod.png" width="250"> | <img src="docs/screenshots/07-ask-claude.png" width="250"> | <img src="docs/screenshots/06-low-light-dark.png" width="250"> |
-| **Settings** | | |
-| <img src="docs/screenshots/05-settings.png" width="250"> | | |
+| <img src="docs/screenshots/01-viewfinder.png" width="250"> | <img src="docs/screenshots/08-full-auto.png" width="250"> | <img src="docs/screenshots/02-camera-steps.png" width="250"> |
+| **Astro** | **Night on a tripod** | **Low light, dark mode** |
+| <img src="docs/screenshots/09-astro.png" width="250"> | <img src="docs/screenshots/04-night-tripod.png" width="250"> | <img src="docs/screenshots/06-low-light-dark.png" width="250"> |
+| **Ask Claude** | **Ask Gemini** | **Practice mode** |
+| <img src="docs/screenshots/07-ask-claude.png" width="250"> | <img src="docs/screenshots/11-ask-gemini.png" width="250"> | <img src="docs/screenshots/03-practice-mode.png" width="250"> |
+| **Manual and setup checklist** | **Settings** | |
+| <img src="docs/screenshots/10-manual.png" width="250"> | <img src="docs/screenshots/05-settings.png" width="250"> | |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 
