@@ -2,6 +2,7 @@ import Foundation
 
 enum CameraControl: String {
     case shutterDial, apertureRing, frontDial, rearDial, expCompDial, filmSimDial, qButton, shutterButton
+    case autoLever, focusSelector, menuButton
 }
 
 struct ControlStep: Identifiable {
@@ -9,50 +10,85 @@ struct ControlStep: Identifiable {
     let control: CameraControl
     let title: String
     let detail: String
+    var link: ManualLink? = nil
 }
 
 /// Turns a recommendation into "where is it on the camera" steps.
-/// Control locations are a best-effort guide — check your X-T50 manual if something doesn't match.
+/// Menu paths follow the X-T50 owner's manual; control positions on the drawing are approximate.
 enum Guidance {
     static func steps(for r: Recommendation, shot: ShotType, lens: Lens) -> [ControlStep] {
         var steps: [ControlStep] = []
+        let longExposure = r.shutter > 1.01
+        let tripod = shot == .night || shot == .astro
 
-        let biasNote: String
-        if abs(r.meterBias) >= 0.3 {
-            let stops = String(format: "%+.1f", r.meterBias)
-            biasNote = " With these settings the camera's exposure scale will read about \(stops). That's deliberate: it compensates for the tricky light."
-        } else {
-            biasNote = ""
-        }
         steps.append(ControlStep(
-            control: .expCompDial,
-            title: "Exposure compensation dial → 0",
-            detail: "Top plate, far right. Keep it at 0 so the camera's exposure meter agrees with these settings." + biasNote))
+            control: .autoLever,
+            title: "Auto mode selector lever → P/S/A/M",
+            detail: "The small lever by the shutter speed dial. At AUTO the camera ignores your dials, so move it off AUTO first.",
+            link: .shootingMode))
+
+        if shot == .astro {
+            steps.append(ControlStep(
+                control: .focusSelector,
+                title: "Focus mode selector → M",
+                detail: "Autofocus can't lock onto stars. The focus mode selector is on the front of the camera, beside the lens; switch it to M.",
+                link: .manualFocus))
+            steps.append(ControlStep(
+                control: .rearDial,
+                title: "Zoom in and focus on a bright star",
+                detail: "Press the centre of the rear command dial to magnify, then turn the focus ring slowly until the star is the smallest, sharpest point. Press again to zoom back out. Don't knock the ring afterwards.",
+                link: .manualFocus))
+        }
+
+        if r.ignoresMeter {
+            steps.append(ControlStep(
+                control: .expCompDial,
+                title: "Exposure compensation dial → 0, then ignore the meter",
+                detail: "Top plate, far right. Starlight is too faint for the meter, so the exposure scale will show underexposed. That's expected: judge from a test shot instead.",
+                link: .exposureComp))
+        } else {
+            let biasNote: String
+            if abs(r.meterBias) >= 0.3 {
+                let stops = String(format: "%+.1f", r.meterBias)
+                biasNote = " With these settings the camera's exposure scale will read about \(stops). That's deliberate: it compensates for the tricky light."
+            } else {
+                biasNote = ""
+            }
+            steps.append(ControlStep(
+                control: .expCompDial,
+                title: "Exposure compensation dial → 0",
+                detail: "Top plate, far right. Keep it at 0 so the camera's exposure meter agrees with these settings." + biasNote,
+                link: .exposureComp))
+        }
 
         // Shutter speed
         let t = r.shutter
         let label = Scales.shutterLabel(t)
-        if t > 1.01 {
+        if longExposure {
             steps.append(ControlStep(
                 control: .shutterDial,
                 title: "Shutter speed dial → T",
-                detail: "Turn the shutter speed dial (top right) to T to set exposures longer than 1 second."))
+                detail: "Turn the shutter speed dial (top right) to T to set exposures longer than 1 second.",
+                link: .shootingMode))
             steps.append(ControlStep(
                 control: .rearDial,
                 title: "Rear command dial → \(label)",
-                detail: "In T mode, turn the rear command dial until the screen shows \(label)."))
+                detail: "In T, turn the rear command dial until the screen shows \(label).",
+                link: .shootingMode))
         } else {
             let dial = Scales.nearest(t, in: Scales.dialShutters)
             let dialLabel = Scales.shutterLabel(dial)
             steps.append(ControlStep(
                 control: .shutterDial,
                 title: "Shutter speed dial → \(dialLabel)",
-                detail: "Turn the shutter speed dial (top right) off A to \(dialLabel)."))
+                detail: "Turn the shutter speed dial (top right) off A to \(dialLabel).",
+                link: .shootingMode))
             if abs(log2(dial / t)) > 0.1 {
                 steps.append(ControlStep(
                     control: .rearDial,
                     title: "Rear command dial → \(label)",
-                    detail: "Fine-tune from \(dialLabel) to \(label): the rear command dial moves the shutter speed in 1/3-stop clicks either side of the dial setting."))
+                    detail: "Fine-tune from \(dialLabel) to \(label): the rear command dial moves the shutter speed in ⅓-stop clicks either side of the dial setting.",
+                    link: .shootingMode))
             }
         }
 
@@ -62,25 +98,44 @@ enum Guidance {
             steps.append(ControlStep(
                 control: .apertureRing,
                 title: "Aperture ring → \(f)",
-                detail: "Turn the ring on the lens off A until the screen shows \(f). If your lens has an aperture switch (A ↔ aperture icon), flip it to manual first."))
+                detail: "Turn the ring on the lens off A until the screen shows \(f). If your lens has an aperture switch (A ↔ aperture icon), slide it to manual first.",
+                link: .shootingMode))
         } else {
             steps.append(ControlStep(
                 control: .frontDial,
                 title: "Front command dial → \(f)",
-                detail: "Your lens has no aperture ring, so turn the front command dial until the screen shows \(f)."))
+                detail: "Your lens has no aperture ring, so turn the front command dial until the screen shows \(f).",
+                link: .shootingMode))
         }
 
         // ISO
         steps.append(ControlStep(
             control: .qButton,
             title: "ISO → \(r.iso)",
-            detail: "Turn Auto ISO off and set ISO \(r.iso). Quickest way: press Q (back of the camera) and pick ISO. If you've assigned ISO to a command dial, use that instead."))
+            detail: "Press Q (back, right of the screen), highlight ISO and turn the rear command dial to \(r.iso). Pick a number, not AUTO, so it stays put. Also in MENU/OK → SHOOTING SETTING → ISO.",
+            link: .iso))
 
         if let metering = r.metering {
             steps.append(ControlStep(
                 control: .qButton,
                 title: "Metering → \(metering)",
-                detail: "Press Q and choose Photometry (metering) → \(metering), so the camera measures the part of the scene that matters."))
+                detail: "Q → PHOTOMETRY → \(metering.uppercased()). The X-T50 only uses this when FACE/EYE DETECTION and SUBJECT DETECTION are off (both are in the Q menu too).",
+                link: .metering))
+        }
+
+        if tripod || longExposure {
+            steps.append(ControlStep(
+                control: .qButton,
+                title: "Self-timer → 2 seconds",
+                detail: "Q → SELF-TIMER → 2 SEC, so pressing the shutter button doesn't shake the tripod. Also in MENU/OK → SHOOTING SETTING → SELF-TIMER.",
+                link: .shootingMenu))
+        }
+        if longExposure {
+            steps.append(ControlStep(
+                control: .menuButton,
+                title: "Long exposure NR → ON",
+                detail: "MENU/OK → IMAGE QUALITY SETTING → LONG EXPOSURE NR → ON. It cleans up speckled noise in long exposures; the camera needs a few extra seconds after each shot, so wait for it.",
+                link: .qualityMenu))
         }
 
         // Film simulation
@@ -90,10 +145,17 @@ enum Guidance {
             title: "Film simulation (optional) → \(sim.name)",
             detail: "\(sim.why) The film simulation dial is on the top left."))
 
-        steps.append(ControlStep(
-            control: .shutterButton,
-            title: "Half-press and check",
-            detail: "Half-press the shutter button. The exposure scale in the viewfinder should sit near 0. Take a test shot and check the histogram — trust that over any meter."))
+        if r.ignoresMeter {
+            steps.append(ControlStep(
+                control: .shutterButton,
+                title: "Test shot and zoom in",
+                detail: "Take a shot and magnify the stars on playback. Lines instead of dots: use a shorter shutter. Sky too dark: raise ISO a step. Soft everywhere: refocus on a star."))
+        } else {
+            steps.append(ControlStep(
+                control: .shutterButton,
+                title: "Half-press and check",
+                detail: "Half-press the shutter button. The exposure scale in the viewfinder should sit near 0. Take a test shot and check the histogram — trust that over any meter."))
+        }
 
         return steps
     }

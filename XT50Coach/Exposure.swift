@@ -52,29 +52,31 @@ struct Lens: Identifiable, Hashable {
     let widest: Double
     /// Longest focal length in mm, used for the hand-holding rule.
     let focal: Double
+    /// Shortest focal length in mm (the wide end of a zoom), used for star photos.
+    let shortest: Double
     /// Fujifilm "R" lenses have an aperture ring; XC lenses use the front command dial.
     let hasRing: Bool
 
-    var isZoom: Bool { name.contains("-") }
+    var isZoom: Bool { shortest < focal }
 
     static let all: [Lens] = [
-        Lens(id: "xf1650", name: "XF 16-50mm f/2.8-4.8 R LM WR (kit)", widest: 2.8, focal: 50, hasRing: true),
-        Lens(id: "xc1545", name: "XC 15-45mm f/3.5-5.6 OIS PZ", widest: 3.5, focal: 45, hasRing: false),
-        Lens(id: "xf1855", name: "XF 18-55mm f/2.8-4 R LM OIS", widest: 2.8, focal: 55, hasRing: true),
-        Lens(id: "xf23", name: "XF 23mm f/2 R WR", widest: 2.0, focal: 23, hasRing: true),
-        Lens(id: "xf27", name: "XF 27mm f/2.8 R WR", widest: 2.8, focal: 27, hasRing: true),
-        Lens(id: "xf35", name: "XF 35mm f/1.4 R", widest: 1.4, focal: 35, hasRing: true),
-        Lens(id: "xf35f2", name: "XF 35mm f/2 R WR", widest: 2.0, focal: 35, hasRing: true),
-        Lens(id: "xc35", name: "XC 35mm f/2", widest: 2.0, focal: 35, hasRing: false),
-        Lens(id: "xf56", name: "XF 56mm f/1.2 R", widest: 1.2, focal: 56, hasRing: true),
-        Lens(id: "xf70300", name: "XF 70-300mm f/4-5.6 R LM OIS WR", widest: 4.0, focal: 300, hasRing: true),
+        Lens(id: "xf1650", name: "XF 16-50mm f/2.8-4.8 R LM WR (kit)", widest: 2.8, focal: 50, shortest: 16, hasRing: true),
+        Lens(id: "xc1545", name: "XC 15-45mm f/3.5-5.6 OIS PZ", widest: 3.5, focal: 45, shortest: 15, hasRing: false),
+        Lens(id: "xf1855", name: "XF 18-55mm f/2.8-4 R LM OIS", widest: 2.8, focal: 55, shortest: 18, hasRing: true),
+        Lens(id: "xf23", name: "XF 23mm f/2 R WR", widest: 2.0, focal: 23, shortest: 23, hasRing: true),
+        Lens(id: "xf27", name: "XF 27mm f/2.8 R WR", widest: 2.8, focal: 27, shortest: 27, hasRing: true),
+        Lens(id: "xf35", name: "XF 35mm f/1.4 R", widest: 1.4, focal: 35, shortest: 35, hasRing: true),
+        Lens(id: "xf35f2", name: "XF 35mm f/2 R WR", widest: 2.0, focal: 35, shortest: 35, hasRing: true),
+        Lens(id: "xc35", name: "XC 35mm f/2", widest: 2.0, focal: 35, shortest: 35, hasRing: false),
+        Lens(id: "xf56", name: "XF 56mm f/1.2 R", widest: 1.2, focal: 56, shortest: 56, hasRing: true),
+        Lens(id: "xf70300", name: "XF 70-300mm f/4-5.6 R LM OIS WR", widest: 4.0, focal: 300, shortest: 70, hasRing: true),
     ]
 }
 
 // MARK: - What you're shooting
 
 enum ShotType: String, CaseIterable, Identifiable {
-    case portrait, landscape, action, everyday, lowLight, night
+    case portrait, landscape, action, everyday, lowLight, night, astro
 
     var id: String { rawValue }
 
@@ -86,6 +88,7 @@ enum ShotType: String, CaseIterable, Identifiable {
         case .everyday: return "Everyday"
         case .lowLight: return "Low light"
         case .night: return "Night (tripod)"
+        case .astro: return "Astro"
         }
     }
 
@@ -97,6 +100,7 @@ enum ShotType: String, CaseIterable, Identifiable {
         case .everyday: return "building.2"
         case .lowLight: return "moon"
         case .night: return "moon.stars"
+        case .astro: return "sparkles"
         }
     }
 
@@ -108,6 +112,7 @@ enum ShotType: String, CaseIterable, Identifiable {
         case .everyday: return ("Classic Chrome", "Muted, documentary look that suits street scenes.")
         case .lowLight: return ("Classic Neg.", "Moody contrast that flatters dim, mixed light.")
         case .night: return ("Provia", "Neutral colours so city lights stay true.")
+        case .astro: return ("Provia", "Neutral starting point; shoot RAW too so you can fine-tune the sky colour later.")
         }
     }
 }
@@ -125,6 +130,8 @@ struct Recommendation: Equatable {
     var meterBias: Double = 0
     /// Suggested metering mode, if not the default multi-segment.
     var metering: String? = nil
+    /// The camera's meter can't read this scene (stars), so its exposure scale should be ignored.
+    var ignoresMeter = false
 }
 
 enum ExposureEngine {
@@ -139,6 +146,7 @@ enum ExposureEngine {
     static func iso(n: Double, t: Double, ev: Double) -> Double { 100 * n * n / (t * pow(2, ev)) }
 
     static func recommend(ev: Double, shot: ShotType, lens: Lens) -> Recommendation {
+        if shot == .astro { return astro(ev: ev, lens: lens) }
         // X-T50 has IBIS, so 1/(equivalent focal length) is a comfortable hand-holding limit.
         let handheld = 1.0 / (lens.focal * 1.5)
         var warnings: [String] = []
@@ -170,7 +178,7 @@ enum ExposureEngine {
                                          warnings: &warnings)
             priority = "Light first — let in as much as possible"
             apertureWhy = "Opening the aperture fully is the cheapest way to gather light."
-        case .night:
+        case .night, .astro:
             (n, t, s) = tripod(ev: ev, lens: lens, warnings: &warnings)
             priority = "Tripod long exposure — lowest ISO, best quality"
             apertureWhy = "f/8 keeps things sharp; the tripod lets the shutter stay open as long as needed."
@@ -192,7 +200,7 @@ enum ExposureEngine {
         let shutterWhy: String
         switch shot {
         case .action: shutterWhy = "\(Scales.shutterLabel(snappedT)) freezes fast movement."
-        case .night: shutterWhy = "\(Scales.shutterLabel(snappedT)) needs a tripod — use the 2s self-timer so pressing the button doesn't shake the camera."
+        case .night, .astro: shutterWhy = "\(Scales.shutterLabel(snappedT)) needs a tripod — use the 2s self-timer so pressing the button doesn't shake the camera."
         default:
             shutterWhy = snappedT <= handheld * 1.3
                 ? "\(Scales.shutterLabel(snappedT)) is fast enough to avoid shake from you or your subject."
@@ -280,6 +288,48 @@ enum ExposureEngine {
         }
         t = max(t, fastest)
         return (n, t, s)
+    }
+
+    /// Exposure of a typical dark, moonless sky with the Milky Way (EV at ISO 100).
+    static let darkSkyEV = -6.3
+
+    /// Stars: widest aperture, the longest shutter before stars turn into trails, ISO to suit.
+    /// The phone meter can't read starlight, so it only matters when the sky is bright (moon, city glow).
+    private static func astro(ev: Double, lens: Lens) -> Recommendation {
+        var warnings: [String] = []
+        let focal = lens.shortest
+        // The classic "500 rule" leaves visible trails on a 40MP sensor; 300 ÷ equivalent focal length is safer.
+        let trailLimit = min(25, 300 / (focal * 1.5))
+        let n = Scales.nearest(lens.widest, in: Scales.apertures.filter { $0 >= lens.widest - 0.01 })
+        let t = Scales.shutters.first { $0 <= trailLimit * 1.05 } ?? 1
+        let skyEV = max(ev, darkSkyEV)
+        var s = iso(n: n, t: t, ev: skyEV)
+        if s > maxISO {
+            warnings.append("Even ISO \(Int(maxISO)) is a little dark at \(Scales.apertureLabel(n)). A wider (lower f-number) lens collects far more starlight.")
+        }
+        s = min(max(s, 1600), maxISO)
+        let snappedS = Scales.nearestISO(s)
+
+        if ev > 1 {
+            warnings.append("There's a lot of light here (moon, streetlights or twilight), so stars will be faint. Settings are toned down to match; for city lights try Night instead.")
+        }
+        if lens.isZoom {
+            warnings.append("Zoom out to \(Int(focal))mm: wider means more sky, more light and less star trailing.")
+        }
+        if focal >= 50 {
+            warnings.append("At \(Int(focal))mm stars trail after only \(Scales.shutterLabel(t)). A wide lens (16–23mm) is much easier for night skies.")
+        }
+
+        let reasoning = [
+            "Wide open at \(Scales.apertureLabel(n)) collects as much starlight as the lens can.",
+            "\(Scales.shutterLabel(t)) is about the longest exposure at \(Int(focal))mm before the Earth's rotation stretches stars into lines.",
+            "ISO \(snappedS) brightens the faint sky; noise is the price, and RAW files clean up well.",
+            "Focus manually on a bright star, use a tripod and the 2-second self-timer.",
+        ].joined(separator: " ")
+
+        return Recommendation(aperture: n, shutter: t, iso: snappedS,
+                              priority: "Stars first — pin-sharp points, as much light as possible",
+                              reasoning: reasoning, warnings: warnings, ignoresMeter: true)
     }
 
     /// Brightness difference in stops between two settings (positive = `a` is brighter).

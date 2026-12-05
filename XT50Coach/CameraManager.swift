@@ -13,6 +13,8 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     @Published var phoneReading = ""
     @Published var detectedShot: ShotType?
     @Published var detectedReason = ""
+    /// What Full Auto is currently seeing (labels, faces, the shot it's leaning towards).
+    @Published var observation: SceneObservation?
     @Published var permissionDenied = false
 
     private let sessionQueue = DispatchQueue(label: "camera.session")
@@ -22,6 +24,8 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private var smoothedEV: Double?
     private var lastPublish = Date.distantPast
     private var lastClassify = Date.distantPast
+    /// Hysteresis for Full Auto; only touched on `videoQueue`.
+    private var stabilizer = SceneStabilizer()
     /// Pending request for a still frame; only touched on `videoQueue`.
     private var snapshotHandler: ((Data?) -> Void)?
     private static let ciContext = CIContext()
@@ -67,6 +71,7 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         phoneReading = "Demo · iPhone: f/1.8 · \(Scales.shutterLabel(t)) · ISO \(Int(phoneISO))"
         detectedShot = shot
         detectedReason = "demo scene"
+        observation = SceneObservation.demo(for: shot, ev: ev)
     }
 
     /// Grabs the next camera frame as a downscaled JPEG (long side 1024px keeps Claude's image tokens low).
@@ -158,7 +163,7 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             }
         }
 
-        if now.timeIntervalSince(lastClassify) > 1.5, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) {
+        if now.timeIntervalSince(lastClassify) > 1.0, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) {
             lastClassify = now
             classify(pixels, ev: smoothed)
         }
@@ -172,16 +177,77 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
 
         let faces = faceRequest.results ?? []
         let bigFace = faces.contains { $0.boundingBox.width * $0.boundingBox.height > 0.02 }
-        let labels = (classifyRequest.results ?? [])
+        let classified = (classifyRequest.results ?? [])
             .filter { $0.confidence > 0.25 }
             .prefix(12)
-            .map { $0.identifier }
+        let labels = classified.map { $0.identifier }
 
         let decision = SceneDetector.decide(ev: ev, bigFace: bigFace, labels: Array(labels))
+        let stable = stabilizer.update(decision)
+        let observation = SceneObservation(
+            labels: classified.prefix(4).map { SceneLabel(name: SceneDetector.pretty($0.identifier), confidence: Double($0.confidence)) },
+            faces: faces.count, ev: ev, candidate: decision.shot, candidateReason: decision.reason,
+            streak: stabilizer.streak, needed: SceneStabilizer.needed)
         DispatchQueue.main.async {
-            self.detectedShot = decision.shot
-            self.detectedReason = decision.reason
+            self.detectedShot = stable.shot
+            self.detectedReason = stable.reason
+            self.observation = observation
         }
+    }
+}
+
+struct SceneLabel: Hashable {
+    let name: String
+    let confidence: Double
+}
+
+/// One pass of Full Auto's on-device recognition.
+struct SceneObservation: Equatable {
+    var labels: [SceneLabel]
+    var faces: Int
+    var ev: Double
+    /// What this frame looks like; Full Auto only switches once it has seen it `needed` times in a row.
+    var candidate: ShotType
+    var candidateReason: String
+    var streak: Int
+    var needed: Int
+
+    static func demo(for shot: ShotType, ev: Double) -> SceneObservation {
+        let labels: [(String, Double)]
+        switch shot {
+        case .portrait: labels = [("people", 0.91), ("adult", 0.74), ("sky", 0.48)]
+        case .landscape: labels = [("mountain", 0.86), ("sky", 0.81), ("hill", 0.52), ("outdoor", 0.44)]
+        case .action: labels = [("sport", 0.78), ("ball", 0.61), ("grass", 0.40)]
+        case .everyday: labels = [("building", 0.83), ("street", 0.64), ("city", 0.51)]
+        case .lowLight: labels = [("building", 0.71), ("night", 0.55), ("street", 0.42)]
+        case .night: labels = [("night", 0.80), ("mountain", 0.47), ("moon", 0.41)]
+        case .astro: labels = [("night sky", 0.88), ("star", 0.63), ("mountain", 0.37)]
+        }
+        return SceneObservation(labels: labels.map { SceneLabel(name: $0.0, confidence: $0.1) },
+                                faces: shot == .portrait ? 1 : 0, ev: ev, candidate: shot,
+                                candidateReason: "demo scene", streak: SceneStabilizer.needed,
+                                needed: SceneStabilizer.needed)
+    }
+}
+
+/// Keeps Full Auto from flickering: a new shot type must win several classifications in a row.
+struct SceneStabilizer {
+    static let needed = 3
+    private(set) var current: (shot: ShotType, reason: String)?
+    private var candidate: ShotType?
+    private(set) var streak = 0
+
+    mutating func update(_ decision: (shot: ShotType, reason: String)) -> (shot: ShotType, reason: String) {
+        if decision.shot == candidate {
+            streak += 1
+        } else {
+            candidate = decision.shot
+            streak = 1
+        }
+        if current == nil || current?.shot == decision.shot || streak >= Self.needed {
+            current = decision
+        }
+        return current ?? decision
     }
 }
 
@@ -192,8 +258,18 @@ enum SceneDetector {
                                  "field", "forest", "sunset", "sunrise", "shore", "hill", "canyon", "desert",
                                  "cloud", "river", "valley", "grass", "tree"]
 
+    static let skyWords = ["sky", "star", "night", "moon", "milky", "aurora", "galaxy"]
+
     static func decide(ev: Double, bigFace: Bool, labels: [String]) -> (shot: ShotType, reason: String) {
         let evText = String(format: "EV %.0f", ev)
+        if ev < 0 && !bigFace {
+            if let l = labels.first(where: { matches($0, skyWords) }) {
+                return (.astro, "dark sky (\(evText)), saw “\(pretty(l))”")
+            }
+            if labels.isEmpty && ev < -2 {
+                return (.astro, "almost no light (\(evText)) — point at the sky for stars")
+            }
+        }
         if ev < 3 { return (.night, "very dark (\(evText)) — a tripod will help") }
         if bigFace { return (.portrait, "face detected") }
         if let l = labels.first(where: { matches($0, actionWords) }) { return (.action, "saw “\(pretty(l))”") }
@@ -207,7 +283,7 @@ enum SceneDetector {
         words.contains { label.lowercased().contains($0) }
     }
 
-    private static func pretty(_ label: String) -> String {
+    static func pretty(_ label: String) -> String {
         label.replacingOccurrences(of: "_", with: " ")
     }
 }

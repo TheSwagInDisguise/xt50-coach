@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The opt-in "Ask Claude" section. Nothing is sent unless the user taps the button.
-struct ClaudePanel: View {
-    @ObservedObject var assistant: ClaudeAssistant
+/// The opt-in "Ask Claude / Ask Gemini" section. Nothing is sent unless the user taps the button.
+struct AIPanel: View {
+    @ObservedObject var assistant: AIAssistant
     let enabled: Bool
-    let model: ClaudeModel
+    let model: AIModel
     let lens: Lens
     let onAsk: (String) -> Void
     let openSettings: () -> Void
@@ -13,18 +13,18 @@ struct ClaudePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Tricky light? Ask Claude", systemImage: "sparkles")
+            Label(enabled ? "Tricky light? Ask \(name)" : "Tricky light? Ask AI", systemImage: "sparkles")
                 .font(.headline)
 
             if !enabled && assistant.advice == nil {
-                Text("For backlight, snow, sunsets or stage lights, Claude can look at the scene and adjust the settings. It's off by default and only runs when you tap it, using your own API key.")
+                Text("For backlight, snow, sunsets or stage lights, Claude or Gemini can look at the scene and adjust the settings. It's off by default and only runs when you tap it, using your own API key.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Button("Set up in Settings", action: openSettings)
                     .font(.subheadline)
             } else {
                 if assistant.advice == nil {
-                    Text("Claude looks at this frame and the light reading. Each tap is one request.")
+                    Text("\(name) looks at this frame and the light reading. Each tap is one request.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -41,10 +41,10 @@ struct ClaudePanel: View {
                     HStack {
                         if assistant.isLoading {
                             ProgressView().tint(.white)
-                            Text("Asking Claude…")
+                            Text("Asking \(name)…")
                         } else {
                             Image(systemName: "sparkles")
-                            Text(assistant.advice == nil ? "Ask Claude" : "Ask again")
+                            Text(assistant.advice == nil ? "Ask \(name)" : "Ask again")
                             Text("· ≈\(model.estimateLabel)").foregroundStyle(.white.opacity(0.8))
                         }
                     }
@@ -69,7 +69,10 @@ struct ClaudePanel: View {
         .card()
     }
 
-    private func adviceCard(_ advice: ClaudeAdvice) -> some View {
+    private var name: String { model.provider.title }
+
+    private func adviceCard(_ advice: AIAdvice) -> some View {
+        let source = assistant.answeredBy?.title ?? name
         let rec = advice.recommendation(lens: lens)
         return VStack(alignment: .leading, spacing: 8) {
             Divider()
@@ -77,7 +80,7 @@ struct ClaudePanel: View {
                 Text(advice.sceneSummary).font(.subheadline.bold())
                 Spacer()
                 if let cost = assistant.lastCost {
-                    Text(ClaudeModel.format(cost))
+                    Text("\(source) · \(AIModel.format(cost))")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -104,7 +107,7 @@ struct ClaudePanel: View {
             if advice.meteringMode != "multi" {
                 Label("Metering: \(advice.meteringLabel)", systemImage: "camera.metering.spot").font(.footnote)
             }
-            Toggle("Use Claude's settings in the steps below", isOn: $assistant.useAdvice)
+            Toggle("Use \(source)'s settings in the steps below", isOn: $assistant.useAdvice)
                 .font(.footnote)
         }
     }

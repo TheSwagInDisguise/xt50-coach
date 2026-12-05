@@ -5,17 +5,20 @@ struct ContentView: View {
     static let compactDetent = PresentationDetent.height(220)
 
     @StateObject private var camera = CameraManager()
-    @StateObject private var claude = ClaudeAssistant()
+    @StateObject private var ai = AIAssistant()
     @AppStorage("lensID") private var lensID = Lens.all[0].id
-    @AppStorage("claudeEnabled") private var claudeEnabled = false
-    @AppStorage("claudeModel") private var claudeModelID = ClaudeModel.opus.rawValue
+    // Key name predates Gemini support; it now enables Ask AI for either provider.
+    @AppStorage("claudeEnabled") private var aiEnabled = false
+    @AppStorage("aiProvider") private var providerID = AIProvider.claude.rawValue
+    @AppStorage("claudeModel") private var claudeModelID = AIProvider.claude.defaultModel.id
+    @AppStorage("geminiModel") private var geminiModelID = AIProvider.gemini.defaultModel.id
     @State private var manualShot: ShotType?
     @State private var lockedEV: Double?
     @State private var lockedShot: ShotType?
     @State private var practiceMode = false
     @State private var revealed = false
     @State private var selectedControl: CameraControl?
-    @State private var showSettings = false
+    @State private var modal: Modal?
     @State private var detent: PresentationDetent = ContentView.compactDetent
     @State private var scrollTarget: String?
     @Environment(\.scenePhase) private var phase
@@ -25,7 +28,21 @@ struct ContentView: View {
     private var autoShot: ShotType { lockedShot ?? camera.detectedShot ?? .everyday }
     private var shot: ShotType { manualShot ?? autoShot }
     private var isLocked: Bool { lockedEV != nil }
-    private var claudeModel: ClaudeModel { ClaudeModel(rawValue: claudeModelID) ?? .opus }
+    private var aiModel: AIModel {
+        let provider = AIProvider(rawValue: providerID) ?? .claude
+        return AIModel.find(provider == .claude ? claudeModelID : geminiModelID, provider: provider)
+    }
+
+    private enum Modal: Identifiable {
+        case settings, manual, web(URL)
+        var id: String {
+            switch self {
+            case .settings: return "settings"
+            case .manual: return "manual"
+            case let .web(url): return url.absoluteString
+            }
+        }
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -50,9 +67,16 @@ struct ContentView: View {
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationDragIndicator(.visible)
                 .interactiveDismissDisabled()
-                .sheet(isPresented: $showSettings) {
-                    SettingsView(lensID: $lensID, claudeEnabled: $claudeEnabled, claudeModelID: $claudeModelID)
-                        .tint(Color.accentColor)
+                .sheet(item: $modal) { modal in
+                    switch modal {
+                    case .settings:
+                        SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID)
+                            .tint(Color.accentColor)
+                    case .manual:
+                        NavigationStack { ManualView(showsDoneButton: true) }
+                    case let .web(url):
+                        SafariView(url: url).ignoresSafeArea()
+                    }
                 }
         }
         .sensoryFeedback(.impact, trigger: isLocked)
@@ -121,7 +145,14 @@ struct ContentView: View {
                     .accessibilityLabel("Lock reading")
                 }
 
-                Button { showSettings = true } label: {
+                Button { modal = .manual } label: {
+                    Image(systemName: "book").font(.title3).frame(width: 30, height: 34)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel("X-T50 manual")
+
+                Button { modal = .settings } label: {
                     Image(systemName: "gearshape").font(.title3).frame(width: 30, height: 34)
                 }
                 .buttonStyle(.glass)
@@ -169,20 +200,26 @@ struct ContentView: View {
     @ViewBuilder
     private func coachContent(ev: Double) -> some View {
         let baseline = ExposureEngine.recommend(ev: ev, shot: shot, lens: lens)
-        let claudeActive = !practiceMode && claude.useAdvice && claude.advice != nil
-        let rec = claudeActive ? claude.advice!.recommendation(lens: lens) : baseline
-        let stepShot = claudeActive ? (claude.advice!.shot ?? shot) : shot
+        let aiActive = !practiceMode && ai.useAdvice && ai.advice != nil
+        let aiName = ai.answeredBy?.title ?? aiModel.provider.title
+        let rec = aiActive ? ai.advice!.recommendation(lens: lens) : baseline
+        let stepShot = aiActive ? (ai.advice!.shot ?? shot) : shot
         let steps = Guidance.steps(for: rec, shot: stepShot, lens: lens)
         let current = selectedControl ?? steps.first?.control
 
-        ReadoutHeader(rec: rec, hidden: practiceMode && !revealed, fromClaude: claudeActive)
+        ReadoutHeader(rec: rec, hidden: practiceMode && !revealed, fromAI: aiActive)
         shotChips
+
+        if manualShot == nil && !practiceMode, let observation = camera.observation {
+            AutoMonitorCard(observation: observation, current: autoShot, locked: isLocked)
+                .id("auto")
+        }
 
         Group {
             if practiceMode {
                 QuizView(answer: baseline, lens: lens, revealed: $revealed)
             } else {
-                RecommendationCard(rec: rec, fromClaude: claudeActive)
+                RecommendationCard(rec: rec, aiName: aiActive ? aiName : nil)
             }
         }
         .id("results")
@@ -201,12 +238,12 @@ struct ContentView: View {
         .onChange(of: practiceMode) { _, _ in revealed = false }
 
         if !practiceMode {
-            ClaudePanel(assistant: claude, enabled: claudeEnabled, model: claudeModel, lens: lens,
-                        onAsk: { note in
-                            claude.ask(camera: camera, ev: ev, shot: shot, baseline: baseline, lens: lens,
-                                       note: note, model: claudeModel)
-                        },
-                        openSettings: { showSettings = true })
+            AIPanel(assistant: ai, enabled: aiEnabled, model: aiModel, lens: lens,
+                    onAsk: { note in
+                        ai.ask(camera: camera, ev: ev, shot: shot, baseline: baseline, lens: lens,
+                               note: note, model: aiModel)
+                    },
+                    openSettings: { modal = .settings })
                 .id("claude")
         }
 
@@ -215,8 +252,8 @@ struct ContentView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Set it on your X-T50").font(.title3.bold())
                     Spacer()
-                    if claudeActive {
-                        Label("Claude", systemImage: "sparkles")
+                    if aiActive {
+                        Label(aiName, systemImage: "sparkles")
                             .font(.caption.bold())
                             .foregroundStyle(Color.accentColor)
                     }
@@ -225,7 +262,8 @@ struct ContentView: View {
                 CameraDiagram(highlight: current)
                 VStack(spacing: 4) {
                     ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-                        StepRow(number: index + 1, step: step, selected: current == step.control) {
+                        StepRow(number: index + 1, step: step, selected: current == step.control,
+                                onManual: { modal = .web($0) }) {
                             withAnimation(.snappy) { selectedControl = step.control }
                         }
                     }
@@ -240,7 +278,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 6) {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    chip(title: "Auto · \(autoShot.title)", icon: "sparkles", selected: manualShot == nil) {
+                    chip(title: "Full Auto · \(autoShot.title)", icon: "eye", selected: manualShot == nil) {
                         manualShot = nil
                     }
                     ForEach(ShotType.allCases) { type in
@@ -253,8 +291,8 @@ struct ContentView: View {
             }
             .scrollIndicators(.hidden)
             .padding(.horizontal, -20)
-            if manualShot == nil && !camera.detectedReason.isEmpty {
-                Text("Auto: \(camera.detectedReason)").font(.caption).foregroundStyle(.secondary)
+            if manualShot == nil && (practiceMode || camera.observation == nil) && !camera.detectedReason.isEmpty {
+                Text("Full Auto: \(camera.detectedReason)").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -286,9 +324,11 @@ struct ContentView: View {
                 lockedShot = camera.detectedShot
             }
             if let step = defaults.string(forKey: "demoStep") { selectedControl = CameraControl(rawValue: step) }
+            if let id = defaults.string(forKey: "demoManualShot") { manualShot = ShotType(rawValue: id) }
             if defaults.bool(forKey: "demoClaude") {
-                claude.advice = .demo
-                claude.lastCost = 0.021
+                ai.advice = .demo
+                ai.answeredBy = aiModel.provider
+                ai.lastCost = aiModel.provider == .claude ? 0.021 : 0.008
             }
             switch defaults.string(forKey: "demoDetent") {
             case "medium": detent = .medium
@@ -297,7 +337,8 @@ struct ContentView: View {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 revealed = defaults.bool(forKey: "demoRevealed")
-                showSettings = defaults.bool(forKey: "demoSettings")
+                if defaults.bool(forKey: "demoSettings") { modal = .settings }
+                if defaults.bool(forKey: "demoManual") { modal = .manual }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                     scrollTarget = defaults.string(forKey: "demoScroll")
                 }
@@ -321,7 +362,7 @@ extension View {
 struct ReadoutHeader: View {
     let rec: Recommendation
     let hidden: Bool
-    let fromClaude: Bool
+    let fromAI: Bool
 
     var body: some View {
         HStack(spacing: 0) {
@@ -334,7 +375,7 @@ struct ReadoutHeader: View {
         .animation(.snappy, value: rec)
         .animation(.snappy, value: hidden)
         .overlay(alignment: .topTrailing) {
-            if fromClaude {
+            if fromAI {
                 Image(systemName: "sparkles")
                     .font(.caption.bold())
                     .foregroundStyle(Color.accentColor)
@@ -361,11 +402,11 @@ struct ReadoutHeader: View {
 
 struct RecommendationCard: View {
     let rec: Recommendation
-    var fromClaude = false
+    var aiName: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(rec.priority, systemImage: fromClaude ? "sparkles" : "scope")
+            Label(rec.priority, systemImage: aiName != nil ? "sparkles" : "scope")
                 .font(.headline)
             Text(rec.reasoning)
                 .font(.callout)
@@ -384,28 +425,36 @@ struct StepRow: View {
     let number: Int
     let step: ControlStep
     let selected: Bool
+    var onManual: (URL) -> Void = { _ in }
     let onTap: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
-            HStack(alignment: .top, spacing: 12) {
-                Text("\(number)")
-                    .font(.subheadline.bold().monospacedDigit())
-                    .frame(width: 28, height: 28)
-                    .background(selected ? Color.orange : Color.secondary.opacity(0.18), in: Circle())
-                    .foregroundStyle(selected ? Color.white : Color.primary)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(step.title).font(.subheadline.weight(.semibold))
-                    Text(step.detail).font(.footnote).foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(number)")
+                .font(.subheadline.bold().monospacedDigit())
+                .frame(width: 28, height: 28)
+                .background(selected ? Color.orange : Color.secondary.opacity(0.18), in: Circle())
+                .foregroundStyle(selected ? Color.white : Color.primary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(step.title).font(.subheadline.weight(.semibold))
+                Text(step.detail).font(.footnote).foregroundStyle(.secondary)
+                if selected, let link = step.link {
+                    Button { onManual(link.url) } label: {
+                        Label("In the manual", systemImage: "book")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.borderless)
+                    .padding(.top, 2)
                 }
-                Spacer(minLength: 0)
             }
-            .padding(10)
-            .background(selected ? Color.orange.opacity(0.10) : Color.clear,
-                        in: .rect(cornerRadius: 16, style: .continuous))
-            .contentShape(.rect)
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
+        .padding(10)
+        .background(selected ? Color.orange.opacity(0.10) : Color.clear,
+                    in: .rect(cornerRadius: 16, style: .continuous))
+        .contentShape(.rect)
+        .onTapGesture(perform: onTap)
+        .accessibilityAddTraits(.isButton)
     }
 }
 

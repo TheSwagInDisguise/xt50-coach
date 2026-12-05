@@ -8,15 +8,34 @@ struct DemoSceneView: View {
         Canvas { ctx, size in
             let w = size.width
             let h = size.height
-            let dark = shot == .night || shot == .lowLight
+            let astro = shot == .astro
+            let dark = shot == .night || shot == .lowLight || astro
 
-            let sky = dark
+            let sky = astro
+                ? Gradient(colors: [Color(red: 0.0, green: 0.01, blue: 0.05), Color(red: 0.04, green: 0.06, blue: 0.16)])
+                : dark
                 ? Gradient(colors: [Color(red: 0.02, green: 0.03, blue: 0.12), Color(red: 0.18, green: 0.13, blue: 0.32)])
                 : Gradient(colors: [Color(red: 0.33, green: 0.58, blue: 0.93), Color(red: 0.98, green: 0.82, blue: 0.62)])
             ctx.fill(Path(CGRect(origin: .zero, size: size)),
                      with: .linearGradient(sky, startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
 
-            if dark {
+            if astro {
+                // Milky Way: a soft diagonal band of glow and dense faint stars.
+                var band = ctx
+                band.addFilter(.blur(radius: w * 0.08))
+                var path = Path()
+                path.move(to: CGPoint(x: w * 0.05, y: h * 0.62))
+                path.addLine(to: CGPoint(x: w * 0.95, y: h * 0.02))
+                band.stroke(path, with: .color(Color(red: 0.75, green: 0.72, blue: 0.95).opacity(0.45)), lineWidth: w * 0.22)
+                band.stroke(path, with: .color(Color(red: 1, green: 0.9, blue: 0.8).opacity(0.35)), lineWidth: w * 0.07)
+                for i in 0..<260 {
+                    let x = CGFloat((i * 7919) % 1000) / 1000 * w
+                    let y = CGFloat((i * 104729) % 1000) / 1000 * h * 0.72
+                    let r: CGFloat = i % 23 == 0 ? 1.7 : (i % 5 == 0 ? 1.1 : 0.6)
+                    ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r * 2, height: r * 2)),
+                             with: .color(.white.opacity(i % 3 == 0 ? 0.95 : 0.6)))
+                }
+            } else if dark {
                 for i in 0..<45 {
                     let x = CGFloat((i * 73) % 100) / 100 * w
                     let y = CGFloat((i * 37) % 55) / 100 * h
@@ -42,7 +61,7 @@ struct DemoSceneView: View {
             far.addLine(to: CGPoint(x: w, y: h))
             far.addLine(to: CGPoint(x: 0, y: h))
             far.closeSubpath()
-            ctx.fill(far, with: .color(dark ? Color(white: 0.10) : Color(red: 0.36, green: 0.45, blue: 0.58)))
+            ctx.fill(far, with: .color(astro ? Color(white: 0.03) : dark ? Color(white: 0.10) : Color(red: 0.36, green: 0.45, blue: 0.58)))
 
             // Near hills
             var near = Path()
@@ -52,7 +71,7 @@ struct DemoSceneView: View {
             near.addLine(to: CGPoint(x: w, y: h))
             near.addLine(to: CGPoint(x: 0, y: h))
             near.closeSubpath()
-            ctx.fill(near, with: .color(dark ? Color(white: 0.05) : Color(red: 0.22, green: 0.42, blue: 0.25)))
+            ctx.fill(near, with: .color(astro ? .black : dark ? Color(white: 0.05) : Color(red: 0.22, green: 0.42, blue: 0.25)))
 
             switch shot {
             case .portrait:
@@ -90,7 +109,7 @@ struct DemoSceneView: View {
                     }
                     x += bw
                 }
-            case .landscape, .night:
+            case .landscape, .night, .astro:
                 break
             }
         }

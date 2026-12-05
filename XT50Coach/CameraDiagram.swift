@@ -46,8 +46,12 @@ struct CameraDiagram: View {
                  shape: .circle(CGPoint(x: 114, y: r + 40), 3.5), balloon: CGPoint(x: 130, y: r + 32)),
             Part(control: nil, number: 9, name: "Focus lever",
                  shape: .circle(CGPoint(x: 101, y: r + 52), 3), balloon: CGPoint(x: 130, y: r + 52)),
-            Part(control: nil, number: 10, name: "MENU/OK",
+            Part(control: .menuButton, number: 10, name: "MENU/OK",
                  shape: .circle(CGPoint(x: 107, y: r + 67), 4.5), balloon: CGPoint(x: 130, y: r + 72)),
+            Part(control: .autoLever, number: 11, name: "Auto mode lever",
+                 shape: .rect(CGRect(x: 70, y: 31, width: 6, height: 3.5), 1), balloon: CGPoint(x: 80, y: 58)),
+            Part(control: .focusSelector, number: 12, name: "Focus mode selector",
+                 shape: .rect(CGRect(x: 17, y: 43, width: 8, height: 3), 1), balloon: CGPoint(x: 7, y: 53)),
         ]
     }()
 
