@@ -301,13 +301,19 @@ enum ExposureEngine {
         // The classic "500 rule" leaves visible trails on a 40MP sensor; 300 ÷ equivalent focal length is safer.
         let trailLimit = min(25, 300 / (focal * 1.5))
         let n = Scales.nearest(lens.widest, in: Scales.apertures.filter { $0 >= lens.widest - 0.01 })
-        let t = Scales.shutters.first { $0 <= trailLimit * 1.05 } ?? 1
+        var t = Scales.shutters.first { $0 <= trailLimit * 1.05 } ?? 1
         let skyEV = max(ev, darkSkyEV)
         var s = iso(n: n, t: t, ev: skyEV)
         if s > maxISO {
             warnings.append("Even ISO \(Int(maxISO)) is a little dark at \(Scales.apertureLabel(n)). A wider (lower f-number) lens collects far more starlight.")
         }
-        s = min(max(s, 1600), maxISO)
+        // In real darkness the phone can't meter, so keep at least ISO 1600; with more light, follow the meter.
+        let floorISO = ev < -3 ? 1600 : baseISO
+        s = min(max(s, floorISO), maxISO)
+        if s <= baseISO {
+            // Too bright for the star-trail shutter even at base ISO: shorten the exposure instead.
+            t = Scales.nearest(max(time(n: n, iso: s, ev: skyEV), fastest), in: Scales.shutters)
+        }
         let snappedS = Scales.nearestISO(s)
 
         if ev > 1 {
@@ -322,7 +328,9 @@ enum ExposureEngine {
 
         let reasoning = [
             "Wide open at \(Scales.apertureLabel(n)) collects as much starlight as the lens can.",
-            "\(Scales.shutterLabel(t)) is about the longest exposure at \(Int(focal))mm before the Earth's rotation stretches stars into lines.",
+            t < trailLimit * 0.7
+                ? "\(Scales.shutterLabel(t)) is shorter than the \(Scales.shutterLabel(trailLimit)) star-trail limit because there's this much light."
+                : "\(Scales.shutterLabel(t)) is about the longest exposure at \(Int(focal))mm before the Earth's rotation stretches stars into lines.",
             "ISO \(snappedS) brightens the faint sky; noise is the price, and RAW files clean up well.",
             "Focus manually on a bright star, use a tripod and the 2-second self-timer.",
         ].joined(separator: " ")

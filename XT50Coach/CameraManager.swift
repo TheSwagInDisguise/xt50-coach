@@ -63,7 +63,8 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     /// Fake reading for the Simulator and screenshots. Override with `-demoEV 12 -demoShot landscape`.
     private func loadDemo() {
         let defaults = UserDefaults.standard
-        let ev = defaults.object(forKey: "demoEV") != nil ? defaults.double(forKey: "demoEV") : 13
+        // Launch arguments starting with "-" are read as keys, so negative values are written "m6" for -6.
+        let ev = defaults.string(forKey: "demoEV").flatMap { Double($0.replacingOccurrences(of: "m", with: "-")) } ?? 13
         let shot = ShotType(rawValue: defaults.string(forKey: "demoShot") ?? "") ?? .landscape
         let phoneISO = ev < 8 ? 800.0 : 50.0
         let t = ExposureEngine.time(n: 1.8, iso: phoneISO, ev: ev)
