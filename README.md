@@ -16,12 +16,16 @@ Point your phone at what you want to photograph. The app:
    - **Low light**: handheld, wide open, ISO as high as needed.
    - **Night (tripod)**: low ISO and a long exposure.
    - **Astro**: wide open, the longest shutter before stars trail at your lens's widest focal length, high ISO, manual focus on a star.
-4. **Shows where each setting lives on the X-T50**, step by step, on an engineering-style reference drawing (top and rear views) with the right control highlighted. Menu paths follow the owner's manual, and each step links to the relevant manual page.
-5. **X-T50 manual in the app**: open Fujifilm's online manual, download the official PDF to your phone for offline reading (searchable), and work through a setup checklist for manual shooting.
+4. **Shows where each setting lives on the X-T50**, step by step, on a concept-sketch drawing of the camera (top and rear views, pencil linework, construction lines and numbered callouts) with the right control highlighted in orange. Menu paths follow the owner's manual, and each step links to the relevant manual page.
+5. **X-T50 manual in the app**: open Fujifilm's online manual, download the official PDF to your phone for offline reading (searchable), and work through a setup checklist for manual shooting. **Search** finds controls, checklist items and, once the PDF is downloaded, every page of the manual, and jumps to the match.
 6. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change.
 7. **Ask AI (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude** or **Ask Gemini**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
 
 Everything except Ask AI and the manual runs on your phone, with no account and no network.
+
+### Design
+
+The look is a "spec sheet": aluminium and paper backgrounds, black ink with 1px rules, square-cut panels, monospace type for anything the camera would engrave, and one signal orange for the active control. Readouts and labels use [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License, bundled in `XT50Coach/Fonts`).
 
 ### Ask AI: cost and privacy
 
@@ -46,8 +50,8 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/09-astro.png" width="250"> | <img src="docs/screenshots/04-night-tripod.png" width="250"> | <img src="docs/screenshots/06-low-light-dark.png" width="250"> |
 | **Ask Claude** | **Ask Gemini** | **Practice mode** |
 | <img src="docs/screenshots/07-ask-claude.png" width="250"> | <img src="docs/screenshots/11-ask-gemini.png" width="250"> | <img src="docs/screenshots/03-practice-mode.png" width="250"> |
-| **Manual and setup checklist** | **Settings** | |
-| <img src="docs/screenshots/10-manual.png" width="250"> | <img src="docs/screenshots/05-settings.png" width="250"> | |
+| **Manual and setup checklist** | **Searching the manual** | **Settings** |
+| <img src="docs/screenshots/10-manual.png" width="250"> | <img src="docs/screenshots/12-manual-search.png" width="250"> | <img src="docs/screenshots/05-settings.png" width="250"> |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 
