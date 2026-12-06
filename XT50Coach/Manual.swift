@@ -105,12 +105,29 @@ private final class PDFViewHolder {
 private struct PDFKitView: UIViewRepresentable {
     let view: PDFView
     let url: URL
+    var page: Int?
+    var query: String?
 
     func makeUIView(context: Context) -> PDFView {
-        view.document = PDFDocument(url: url)
+        let document = PDFDocument(url: url)
+        view.document = document
         view.autoScales = true
         view.displayDirection = .vertical
         view.isFindInteractionEnabled = true
+        if let document, let page, let pdfPage = document.page(at: page) {
+            var target: PDFSelection?
+            if let query, !query.isEmpty {
+                let onPage = document.findString(query, withOptions: [.caseInsensitive, .diacriticInsensitive])
+                    .filter { $0.pages.contains(pdfPage) }
+                onPage.forEach { $0.color = UIColor(Theme.signal).withAlphaComponent(0.45) }
+                view.highlightedSelections = onPage
+                target = onPage.first
+            }
+            // Wait for the first layout pass, otherwise PDFView ignores the jump.
+            DispatchQueue.main.async {
+                if let target { view.go(to: target) } else { view.go(to: pdfPage) }
+            }
+        }
         return view
     }
 
@@ -119,12 +136,14 @@ private struct PDFKitView: UIViewRepresentable {
 
 struct ManualPDFView: View {
     let url: URL
+    var page: Int? = nil
+    var query: String? = nil
     @State private var holder = PDFViewHolder()
 
     var body: some View {
-        PDFKitView(view: holder.view, url: url)
+        PDFKitView(view: holder.view, url: url, page: page, query: query)
             .ignoresSafeArea(edges: .bottom)
-            .navigationTitle("Owner's manual")
+            .navigationTitle(page.map { "Owner's manual · p. \($0 + 1)" } ?? "Owner's manual")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
@@ -191,8 +210,10 @@ enum SetupChecklist {
 
 struct ManualView: View {
     @StateObject private var pdf = ManualPDFStore()
+    @StateObject private var index = ManualIndex()
     @AppStorage("setupChecklistDone") private var doneRaw = ""
     @State private var page: WebPage?
+    @State private var query = ""
     @Environment(\.dismiss) private var dismiss
     var showsDoneButton = false
 
@@ -200,6 +221,36 @@ struct ManualView: View {
 
     var body: some View {
         Form {
+            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                mainContent
+            } else {
+                ManualSearchResults(query: query, index: index, pdf: pdf) { page = WebPage(url: $0.url) }
+            }
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Search controls, checklist and manual")
+        .onAppear {
+            index.loadIfNeeded()
+            if CameraManager.isDemo, let demoQuery = UserDefaults.standard.string(forKey: "demoManualQuery") {
+                query = demoQuery
+            }
+        }
+        .onChange(of: pdf.isDownloaded) { _, downloaded in
+            if downloaded { index.loadIfNeeded() } else { index.reset() }
+        }
+        .specForm()
+        .navigationTitle("X-T50 manual")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if showsDoneButton {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+        .sheet(item: $page) { SafariView(url: $0.url).ignoresSafeArea() }
+    }
+
+    @ViewBuilder
+    private var mainContent: some View {
             Section {
                 Button {
                     page = WebPage(url: ManualLink.home.url)
@@ -230,21 +281,11 @@ struct ManualView: View {
                     Text("Set up for manual shooting")
                     Spacer()
                     Text("\(done.intersection(SetupChecklist.items.map(\.id)).count)/\(SetupChecklist.items.count)")
-                        .monospacedDigit()
+                        .font(Theme.mono(12, .bold))
                 }
             } footer: {
                 Text("A one-time setup in this app's own words. Tap \"Manual\" on any item for Fujifilm's page.")
             }
-        }
-        .navigationTitle("X-T50 manual")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if showsDoneButton {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-        }
-        .sheet(item: $page) { SafariView(url: $0.url).ignoresSafeArea() }
-        .tint(Color.accentColor)
     }
 
     @ViewBuilder
@@ -287,9 +328,9 @@ struct ManualView: View {
                 if isDone { set.remove(item.id) } else { set.insert(item.id) }
                 doneRaw = set.sorted().joined(separator: ",")
             } label: {
-                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                Image(systemName: isDone ? "checkmark.square.fill" : "square")
                     .font(.title3)
-                    .foregroundStyle(isDone ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isDone ? Theme.signal : Theme.inkMuted)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
@@ -297,16 +338,14 @@ struct ManualView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
-                    .font(.subheadline.weight(.semibold))
-                    .strikethrough(isDone, color: .secondary)
-                    .foregroundStyle(isDone ? .secondary : .primary)
-                Text(item.detail).font(.footnote).foregroundStyle(.secondary)
-                Button {
+                    .font(Theme.mono(13, .bold))
+                    .strikethrough(isDone, color: Theme.inkMuted)
+                    .foregroundStyle(isDone ? Theme.inkMuted : Theme.ink)
+                Text(item.detail).font(.footnote).foregroundStyle(Theme.inkMuted)
+                Button("→ Manual") {
                     page = WebPage(url: item.link.url)
-                } label: {
-                    Label("Manual", systemImage: "book")
-                        .font(.caption.weight(.semibold))
                 }
+                .font(Theme.mono(12, .medium))
                 .buttonStyle(.borderless)
             }
         }

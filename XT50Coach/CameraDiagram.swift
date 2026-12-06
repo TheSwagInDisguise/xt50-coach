@@ -1,20 +1,20 @@
 import SwiftUI
 
-/// Engineering-style reference drawing of the X-T50 (top and rear views) with numbered callouts.
-/// Positions are approximate and the drawing is not to scale; overall dimensions are in millimetres.
+/// Concept-sketch reference drawing of the X-T50 (top and rear views) on a drafting grid, with numbered tags.
+/// Positions are approximate and not to scale; overall dimensions are in millimetres.
 struct CameraDiagram: View {
     let highlight: CameraControl?
 
-    // Drawing space in millimetres. Top view: back edge at y≈10, lens toward +y. Rear view starts at y = 100.
-    private static let minX: CGFloat = -10
-    private static let maxX: CGFloat = 134
-    private static let minY: CGFloat = -6
-    private static let maxY: CGFloat = 202
-    private static let rearY: CGFloat = 104
+    // Drawing space in millimetres. Top view: back edge at y≈10, lens toward +y. Rear view starts at y = rearY.
+    private static let minX: CGFloat = -12
+    private static let maxX: CGFloat = 136
+    private static let minY: CGFloat = -8
+    private static let maxY: CGFloat = 204
+    private static let rearY: CGFloat = 106
 
     private enum Shape {
         case circle(CGPoint, CGFloat)
-        case rect(CGRect, CGFloat)
+        case rect(CGRect)
     }
 
     private struct Part {
@@ -22,54 +22,49 @@ struct CameraDiagram: View {
         let number: Int
         let name: String
         let shape: Shape
-        let balloon: CGPoint
+        let tag: CGPoint
     }
 
     private static let parts: [Part] = {
         let r = rearY
         return [
-            Part(control: .filmSimDial, number: 1, name: "Film simulation dial",
-                 shape: .circle(CGPoint(x: 20, y: 25), 10), balloon: CGPoint(x: 6, y: 0)),
+            Part(control: .filmSimDial, number: 1, name: "Film sim dial",
+                 shape: .circle(CGPoint(x: 20, y: 25), 10), tag: CGPoint(x: 4, y: -1)),
             Part(control: .shutterDial, number: 2, name: "Shutter speed dial",
-                 shape: .circle(CGPoint(x: 86, y: 25), 11), balloon: CGPoint(x: 80, y: 0)),
-            Part(control: .expCompDial, number: 3, name: "Exposure comp. dial",
-                 shape: .circle(CGPoint(x: 110, y: 22), 8), balloon: CGPoint(x: 120, y: 0)),
+                 shape: .circle(CGPoint(x: 86, y: 25), 11), tag: CGPoint(x: 80, y: -1)),
+            Part(control: .expCompDial, number: 3, name: "Exp. comp. dial",
+                 shape: .circle(CGPoint(x: 110, y: 22), 8), tag: CGPoint(x: 124, y: -1)),
             Part(control: .shutterButton, number: 4, name: "Shutter button",
-                 shape: .circle(CGPoint(x: 101, y: 37), 4), balloon: CGPoint(x: 122, y: 58)),
+                 shape: .circle(CGPoint(x: 101, y: 37), 4), tag: CGPoint(x: 128, y: 58)),
             Part(control: .frontDial, number: 5, name: "Front command dial",
-                 shape: .rect(CGRect(x: 87, y: 46, width: 11, height: 3.5), 1), balloon: CGPoint(x: 96, y: 66)),
-            Part(control: .apertureRing, number: 6, name: "Aperture ring (lens)",
-                 shape: .rect(CGRect(x: 31, y: 58, width: 42, height: 9), 2), balloon: CGPoint(x: 12, y: 66)),
+                 shape: .rect(CGRect(x: 87, y: 46, width: 11, height: 3.5)), tag: CGPoint(x: 100, y: 68)),
+            Part(control: .apertureRing, number: 6, name: "Aperture ring",
+                 shape: .rect(CGRect(x: 31, y: 58, width: 42, height: 9)), tag: CGPoint(x: 8, y: 70)),
             Part(control: .rearDial, number: 7, name: "Rear command dial",
-                 shape: .rect(CGRect(x: 106, y: r + 15, width: 13, height: 4), 1.5), balloon: CGPoint(x: 96, y: r + 4)),
-            Part(control: .qButton, number: 8, name: "Q button (ISO, metering)",
-                 shape: .circle(CGPoint(x: 114, y: r + 40), 3.5), balloon: CGPoint(x: 130, y: r + 32)),
+                 shape: .rect(CGRect(x: 106, y: r + 15, width: 13, height: 4)), tag: CGPoint(x: 94, y: r + 4)),
+            Part(control: .qButton, number: 8, name: "Q button",
+                 shape: .circle(CGPoint(x: 114, y: r + 40), 3.5), tag: CGPoint(x: 130, y: r + 32)),
             Part(control: nil, number: 9, name: "Focus lever",
-                 shape: .circle(CGPoint(x: 101, y: r + 52), 3), balloon: CGPoint(x: 130, y: r + 52)),
+                 shape: .circle(CGPoint(x: 101, y: r + 52), 3), tag: CGPoint(x: 130, y: r + 52)),
             Part(control: .menuButton, number: 10, name: "MENU/OK",
-                 shape: .circle(CGPoint(x: 107, y: r + 67), 4.5), balloon: CGPoint(x: 130, y: r + 72)),
+                 shape: .circle(CGPoint(x: 107, y: r + 67), 4.5), tag: CGPoint(x: 130, y: r + 72)),
             Part(control: .autoLever, number: 11, name: "Auto mode lever",
-                 shape: .rect(CGRect(x: 70, y: 31, width: 6, height: 3.5), 1), balloon: CGPoint(x: 80, y: 58)),
-            Part(control: .focusSelector, number: 12, name: "Focus mode selector",
-                 shape: .rect(CGRect(x: 17, y: 43, width: 8, height: 3), 1), balloon: CGPoint(x: 7, y: 53)),
+                 shape: .rect(CGRect(x: 70, y: 31, width: 6, height: 3.5)), tag: CGPoint(x: 80, y: 60)),
+            Part(control: .focusSelector, number: 12, name: "Focus mode sel.",
+                 shape: .rect(CGRect(x: 17, y: 43, width: 8, height: 3)), tag: CGPoint(x: 5, y: 55)),
         ]
     }()
-
-    private static let ink = Color.white.opacity(0.88)
-    private static let faint = Color.white.opacity(0.35)
-    private static let paper = Color(red: 0.06, green: 0.19, blue: 0.34)
-    private static let accent = Color.orange
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-                let phase = (sin(timeline.date.timeIntervalSinceReferenceDate * 4) + 1) / 2
+                let phase = (sin(timeline.date.timeIntervalSinceReferenceDate * 3.5) + 1) / 2
                 Canvas { ctx, size in draw(in: &ctx, size: size, pulse: phase) }
             }
             .aspectRatio((Self.maxX - Self.minX) / (Self.maxY - Self.minY), contentMode: .fit)
-            .background(Self.paper, in: .rect(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.15)))
-            .accessibilityLabel("Reference drawing of the X-T50 with the current control highlighted")
+            .background(Theme.paper)
+            .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+            .accessibilityLabel("Sketch of the X-T50 with the current control highlighted")
 
             legend
         }
@@ -81,170 +76,228 @@ struct CameraDiagram: View {
             ForEach(Self.parts, id: \.number) { part in
                 let on = part.control != nil && part.control == highlight
                 HStack(spacing: 6) {
-                    Text("\(part.number)")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .frame(width: 18, height: 18)
-                        .background(on ? Color.orange : Color.secondary.opacity(0.2), in: Circle())
-                        .foregroundStyle(on ? Color.white : Color.primary)
+                    Text(String(format: "%02d", part.number))
+                        .font(Theme.mono(10, .bold))
+                        .frame(width: 22, height: 16)
+                        .foregroundStyle(on ? Theme.onSignal : Theme.ink)
+                        .background(on ? Theme.signal : .clear)
+                        .overlay(Rectangle().strokeBorder(on ? Theme.signal : Theme.rule, lineWidth: 1))
                     Text(part.name)
-                        .font(.system(size: 11, weight: on ? .semibold : .regular, design: .monospaced))
-                        .foregroundStyle(on ? Color.orange : Color.secondary)
+                        .font(Theme.mono(11, on ? .bold : .regular))
+                        .foregroundStyle(on ? Theme.signalText : Theme.inkMuted)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.75)
                 }
             }
         }
     }
 
-    // MARK: Drawing
+    // MARK: Sketching
+
+    /// Deterministic jitter so the pencil lines don't shimmer while the highlight pulses.
+    private struct Pencil {
+        var state: UInt64 = 0x9E3779B97F4A7C15
+        mutating func next() -> CGFloat {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return CGFloat(Double(state >> 33) / Double(1 << 31)) - 0.5
+        }
+    }
 
     private func draw(in ctx: inout GraphicsContext, size: CGSize, pulse: Double) {
         let s = size.width / (Self.maxX - Self.minX)
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x - Self.minX) * s, y: (y - Self.minY) * s) }
-        func rect(_ r: CGRect) -> CGRect {
-            CGRect(origin: p(r.minX, r.minY), size: CGSize(width: r.width * s, height: r.height * s))
-        }
-        let line = StrokeStyle(lineWidth: 1.1)
-        let thin = StrokeStyle(lineWidth: 0.6)
-        let dashed = StrokeStyle(lineWidth: 0.6, dash: [6, 3, 1.5, 3])
+        var pencil = Pencil()
+        let wobble: CGFloat = 0.9
 
-        // Grid
-        var grid = Path()
-        var gx = Self.minX
-        while gx <= Self.maxX { grid.move(to: p(gx, Self.minY)); grid.addLine(to: p(gx, Self.maxY)); gx += 5 }
-        var gy = Self.minY
-        while gy <= Self.maxY { grid.move(to: p(Self.minX, gy)); grid.addLine(to: p(Self.maxX, gy)); gy += 5 }
-        ctx.stroke(grid, with: .color(.white.opacity(0.05)), style: thin)
-
-        func stroke(_ path: Path, _ style: StrokeStyle = line, _ color: Color = Self.ink) {
-            ctx.stroke(path, with: .color(color), style: style)
+        // Drafting grid: 5 mm minor, 25 mm major.
+        var minor = Path(), major = Path()
+        var gx = (Self.minX / 5).rounded(.up) * 5
+        while gx <= Self.maxX {
+            if Int(gx.rounded()) % 25 == 0 {
+                major.move(to: p(gx, Self.minY)); major.addLine(to: p(gx, Self.maxY))
+            } else {
+                minor.move(to: p(gx, Self.minY)); minor.addLine(to: p(gx, Self.maxY))
+            }
+            gx += 5
         }
-        func label(_ text: String, at point: CGPoint, size: CGFloat = 8, color: Color = Self.ink,
+        var gy = (Self.minY / 5).rounded(.up) * 5
+        while gy <= Self.maxY {
+            if Int(gy.rounded()) % 25 == 0 {
+                major.move(to: p(Self.minX, gy)); major.addLine(to: p(Self.maxX, gy))
+            } else {
+                minor.move(to: p(Self.minX, gy)); minor.addLine(to: p(Self.maxX, gy))
+            }
+            gy += 5
+        }
+        ctx.stroke(minor, with: .color(Theme.grid), lineWidth: 0.5)
+        ctx.stroke(major, with: .color(Theme.grid), lineWidth: 1)
+
+        // A pencil stroke: two passes, slightly bowed, overshooting both ends.
+        func line(_ a: CGPoint, _ b: CGPoint, _ color: Color = Theme.ink, _ width: CGFloat = 1.2,
+                  passes: Int = 2, overshoot: CGFloat = 2.2) {
+            let dx = b.x - a.x, dy = b.y - a.y
+            let len = max(hypot(dx, dy), 0.01)
+            let ux = dx / len, uy = dy / len
+            for pass in 0..<passes {
+                let o = overshoot * (0.6 + pencil.next())
+                let start = CGPoint(x: a.x - ux * o + pencil.next() * wobble, y: a.y - uy * o + pencil.next() * wobble)
+                let end = CGPoint(x: b.x + ux * o + pencil.next() * wobble, y: b.y + uy * o + pencil.next() * wobble)
+                let bow = CGPoint(x: (start.x + end.x) / 2 + pencil.next() * wobble * 2,
+                                  y: (start.y + end.y) / 2 + pencil.next() * wobble * 2)
+                var path = Path()
+                path.move(to: start)
+                path.addQuadCurve(to: end, control: bow)
+                ctx.stroke(path, with: .color(color.opacity(pass == 0 ? 0.95 : 0.45)),
+                           style: StrokeStyle(lineWidth: pass == 0 ? width : width * 0.6, lineCap: .round))
+            }
+        }
+        func rect(_ r: CGRect, _ color: Color = Theme.ink, _ width: CGFloat = 1.2) {
+            let a = p(r.minX, r.minY), b = p(r.maxX, r.minY), c = p(r.maxX, r.maxY), d = p(r.minX, r.maxY)
+            line(a, b, color, width); line(b, c, color, width); line(c, d, color, width); line(d, a, color, width)
+        }
+        func circle(_ c: CGPoint, _ radius: CGFloat, _ color: Color = Theme.ink, _ width: CGFloat = 1.2,
+                    passes: Int = 2) {
+            let centre = p(c.x, c.y)
+            for pass in 0..<passes {
+                var path = Path()
+                let start = pencil.next() * 6
+                let steps = 30
+                for i in 0...(steps + 2) {
+                    let a = start + CGFloat(i) / CGFloat(steps) * 2 * .pi
+                    let rr = radius * s + pencil.next() * wobble * 1.4 + (pass == 1 ? 0.7 : 0)
+                    let pt = CGPoint(x: centre.x + cos(a) * rr, y: centre.y + sin(a) * rr)
+                    if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
+                }
+                ctx.stroke(path, with: .color(color.opacity(pass == 0 ? 0.95 : 0.45)),
+                           style: StrokeStyle(lineWidth: pass == 0 ? width : width * 0.6, lineJoin: .round))
+            }
+        }
+        func hatch(from a: CGPoint, to b: CGPoint, count: Int, slant: CGFloat = 3) {
+            for i in 0..<count {
+                let t = CGFloat(i) / CGFloat(max(count - 1, 1))
+                let x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t
+                line(p(x, y), p(x + slant, y - slant), Theme.ink.opacity(0.55), 0.6, passes: 1, overshoot: 0)
+            }
+        }
+        func label(_ text: String, at point: CGPoint, size: CGFloat = 7.5, color: Color = Theme.inkMuted,
                    anchor: UnitPoint = .center) {
-            ctx.draw(Text(text).font(.system(size: size, weight: .medium, design: .monospaced)).foregroundColor(color),
-                     at: point, anchor: anchor)
+            ctx.draw(Text(text).font(Theme.mono(size, .medium)).foregroundColor(color), at: point, anchor: anchor)
         }
+        let cons = Theme.construction
 
         // ---------- TOP VIEW ----------
-        label("TOP", at: p(-8, 8), size: 7, color: Self.faint, anchor: .leading)
-        // Body, viewfinder hump, grip, lens
-        stroke(Path(roundedRect: rect(CGRect(x: 0, y: 10, width: 123.8, height: 33)), cornerRadius: 3 * s))
-        stroke(Path(roundedRect: rect(CGRect(x: 35, y: 5, width: 34, height: 10)), cornerRadius: 2 * s))
-        stroke(Path(roundedRect: rect(CGRect(x: 43, y: 15, width: 18, height: 12)), cornerRadius: 1 * s), thin)
-        label("HOT SHOE", at: p(52, 21), size: 5, color: Self.faint)
-        stroke(Path(roundedRect: rect(CGRect(x: 84, y: 40, width: 39.8, height: 9)), cornerRadius: 4 * s))
-        stroke(Path(rect(CGRect(x: 29, y: 43, width: 46, height: 4))))
-        stroke(Path(roundedRect: rect(CGRect(x: 32, y: 47, width: 40, height: 34)), cornerRadius: 2.5 * s))
-        for y in stride(from: CGFloat(70), through: 79, by: 1.5) {   // zoom ring knurling
-            stroke(Path { $0.move(to: p(33, y)); $0.addLine(to: p(71, y)) }, thin, Self.faint)
+        label("TOP", at: p(-10, 7), color: cons, anchor: .leading)
+        line(p(-10, 25), p(134, 25), cons, 0.6, passes: 1, overshoot: 0)          // dial centre line
+        line(p(52, -4), p(52, 90), cons, 0.6, passes: 1, overshoot: 0)            // optical axis
+        circle(CGPoint(x: 86, y: 25), 15, cons, 0.6, passes: 1)                   // construction circle
+        rect(CGRect(x: 0, y: 10, width: 123.8, height: 33))                       // body
+        rect(CGRect(x: 35, y: 5, width: 34, height: 10))                          // EVF hump
+        rect(CGRect(x: 43, y: 15, width: 18, height: 12), Theme.ink, 0.7)         // hot shoe
+        label("HOT SHOE", at: p(52, 21), size: 5.5)
+        rect(CGRect(x: 84, y: 40, width: 39.8, height: 9))                        // grip
+        rect(CGRect(x: 29, y: 43, width: 46, height: 4))                          // mount
+        rect(CGRect(x: 32, y: 47, width: 40, height: 34))                         // lens
+        for i in 0..<9 {                                                          // zoom ring knurl
+            let x = 34 + CGFloat(i) * 4.3
+            line(p(x, 70), p(x + 2.4, 79), Theme.ink.opacity(0.7), 0.6, passes: 1, overshoot: 0.5)
         }
-        // Optical axis centre line
-        stroke(Path { $0.move(to: p(52, 2)); $0.addLine(to: p(52, 88)) }, dashed, Self.faint)
-
-        // Width dimension
+        hatch(from: CGPoint(x: 2, y: 47), to: CGPoint(x: 26, y: 47), count: 9)    // shadow under body
         let dimY: CGFloat = 92
-        stroke(Path { $0.move(to: p(0, 44)); $0.addLine(to: p(0, dimY + 2)) }, thin, Self.faint)
-        stroke(Path { $0.move(to: p(123.8, 50)); $0.addLine(to: p(123.8, dimY + 2)) }, thin, Self.faint)
+        line(p(0, 45), p(0, dimY + 3), cons, 0.6, passes: 1, overshoot: 0)
+        line(p(123.8, 51), p(123.8, dimY + 3), cons, 0.6, passes: 1, overshoot: 0)
         dimension(&ctx, from: p(0, dimY), to: p(123.8, dimY), text: "123.8", scale: s)
 
         // ---------- REAR VIEW ----------
         let r = Self.rearY
-        label("REAR", at: p(-8, r + 18), size: 7, color: Self.faint, anchor: .leading)
-        var hump = Path()
-        hump.move(to: p(34, r + 14)); hump.addLine(to: p(38, r)); hump.addLine(to: p(66, r)); hump.addLine(to: p(70, r + 14))
-        stroke(hump)
-        stroke(Path(roundedRect: rect(CGRect(x: 0, y: r + 14, width: 123.8, height: 70)), cornerRadius: 4 * s))
-        stroke(Path(roundedRect: rect(CGRect(x: 42, y: r + 3, width: 20, height: 12)), cornerRadius: 3 * s))
-        label("EVF", at: p(52, r + 9), size: 5.5, color: Self.faint)
-        stroke(Path(roundedRect: rect(CGRect(x: 10, y: r + 28, width: 76, height: 50)), cornerRadius: 2 * s))
-        stroke(Path(rect(CGRect(x: 13, y: r + 31, width: 70, height: 44))), thin, Self.faint)
-        label("LCD 3.0\"", at: p(48, r + 53), size: 6, color: Self.faint)
-        stroke(Path(roundedRect: rect(CGRect(x: 94, y: r + 26, width: 26, height: 30)), cornerRadius: 6 * s),
-               dashed, Self.faint)   // thumb rest
-        // Top dials seen edge-on
-        stroke(Path(rect(CGRect(x: 10, y: r + 10, width: 20, height: 4))), thin)
-        stroke(Path(rect(CGRect(x: 75, y: r + 9, width: 22, height: 5))), thin)
-        stroke(Path(rect(CGRect(x: 102, y: r + 10, width: 16, height: 4))), thin)
-
-        // Height dimension
-        let dimX: CGFloat = -5
-        stroke(Path { $0.move(to: p(36, r)); $0.addLine(to: p(dimX - 2, r)) }, thin, Self.faint)
-        stroke(Path { $0.move(to: p(0, r + 84)); $0.addLine(to: p(dimX - 2, r + 84)) }, thin, Self.faint)
+        label("REAR", at: p(-10, r + 18), color: cons, anchor: .leading)
+        line(p(-10, r + 53), p(134, r + 53), cons, 0.6, passes: 1, overshoot: 0)
+        line(p(34, r + 14), p(38, r)); line(p(38, r), p(66, r)); line(p(66, r), p(70, r + 14))
+        rect(CGRect(x: 0, y: r + 14, width: 123.8, height: 70))                   // body
+        rect(CGRect(x: 42, y: r + 3, width: 20, height: 12))                      // EVF
+        label("EVF", at: p(52, r + 9), size: 6)
+        rect(CGRect(x: 10, y: r + 28, width: 76, height: 50))                     // LCD
+        rect(CGRect(x: 13, y: r + 31, width: 70, height: 44), Theme.ink, 0.6)
+        label("LCD 3.0\"", at: p(48, r + 53), size: 6.5)
+        circle(CGPoint(x: 107, y: r + 41), 13, cons, 0.6, passes: 1)              // thumb rest
+        rect(CGRect(x: 10, y: r + 10, width: 20, height: 4), Theme.ink, 0.8)      // dials edge-on
+        rect(CGRect(x: 75, y: r + 9, width: 22, height: 5), Theme.ink, 0.8)
+        rect(CGRect(x: 102, y: r + 10, width: 16, height: 4), Theme.ink, 0.8)
+        hatch(from: CGPoint(x: 2, y: r + 86), to: CGPoint(x: 120, y: r + 86), count: 30)
+        let dimX: CGFloat = -6
+        line(p(36, r), p(dimX - 3, r), cons, 0.6, passes: 1, overshoot: 0)
+        line(p(0, r + 84), p(dimX - 3, r + 84), cons, 0.6, passes: 1, overshoot: 0)
         dimension(&ctx, from: p(dimX, r), to: p(dimX, r + 84), text: "84.0", scale: s)
 
         // Title block
-        let tb = CGRect(x: 60, y: r + 87, width: 72, height: 8)
-        stroke(Path(rect(tb)), thin, Self.faint)
-        label("X-T50 · CONTROL REF · NTS · MM", at: p(tb.midX, tb.midY), size: 5.5, color: Self.faint)
+        let tb = CGRect(x: 54, y: r + 89, width: 80, height: 8)
+        ctx.stroke(Path(CGRect(origin: p(tb.minX, tb.minY), size: CGSize(width: tb.width * s, height: tb.height * s))),
+                   with: .color(Theme.ink), lineWidth: 1)
+        label("X-T50 / CONTROL REF / NTS / MM", at: p(tb.midX, tb.midY), size: 6, color: Theme.ink)
 
-        // ---------- PARTS + CALLOUTS ----------
+        // ---------- PARTS + TAGS ----------
         for part in Self.parts {
             let on = part.control != nil && part.control == highlight
-            let color = on ? Self.accent : Self.ink
-            let path: Path
             let anchor: CGPoint
             switch part.shape {
             case let .circle(c, radius):
-                path = Path(ellipseIn: rect(CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2)))
                 anchor = c
-                if radius > 6 {   // knurled edge + index mark for dials
-                    for i in 0..<36 {
-                        let a = Double(i) / 36 * 2 * .pi
-                        let inner = radius - 1.2
-                        stroke(Path {
-                            $0.move(to: p(c.x + CGFloat(cos(a)) * inner, c.y + CGFloat(sin(a)) * inner))
-                            $0.addLine(to: p(c.x + CGFloat(cos(a)) * radius, c.y + CGFloat(sin(a)) * radius))
-                        }, thin, on ? Self.accent : Self.faint)
+                if on {
+                    let rr = radius * s
+                    let pc = p(c.x, c.y)
+                    ctx.fill(Path(ellipseIn: CGRect(x: pc.x - rr, y: pc.y - rr, width: rr * 2, height: rr * 2)),
+                             with: .color(Theme.signal.opacity(0.18 + 0.2 * pulse)))
+                    circle(c, radius, Theme.signal, 2.4)
+                } else {
+                    circle(c, radius)
+                }
+                if radius > 6 {   // index mark and knurl ticks on dials
+                    line(p(c.x, c.y - radius + 1.5), p(c.x, c.y - radius * 0.45), on ? Theme.signal : Theme.ink, 1.3,
+                         passes: 1, overshoot: 0)
+                    for i in 0..<12 {
+                        let a = CGFloat(i) / 12 * 2 * .pi
+                        line(p(c.x + cos(a) * (radius - 1.6), c.y + sin(a) * (radius - 1.6)),
+                             p(c.x + cos(a) * radius, c.y + sin(a) * radius),
+                             (on ? Theme.signal : Theme.ink).opacity(0.6), 0.6, passes: 1, overshoot: 0)
                     }
-                    stroke(Path { $0.move(to: p(c.x, c.y - radius + 1.5)); $0.addLine(to: p(c.x, c.y - radius * 0.45)) },
-                           line, color)
                 }
-            case let .rect(rr, corner):
-                path = Path(roundedRect: rect(rr), cornerRadius: corner * s)
+            case let .rect(rr):
                 anchor = CGPoint(x: rr.midX, y: rr.midY)
-                for x in stride(from: rr.minX + 1.5, to: rr.maxX, by: 1.5) {
-                    stroke(Path { $0.move(to: p(x, rr.minY + 0.5)); $0.addLine(to: p(x, rr.maxY - 0.5)) }, thin,
-                           on ? Self.accent : Self.faint)
+                if on {
+                    ctx.fill(Path(CGRect(origin: p(rr.minX, rr.minY), size: CGSize(width: rr.width * s, height: rr.height * s))),
+                             with: .color(Theme.signal.opacity(0.18 + 0.2 * pulse)))
+                    rect(rr, Theme.signal, 2.4)
+                } else {
+                    rect(rr)
                 }
-            }
-            if on {
-                ctx.fill(path, with: .color(Self.accent.opacity(0.25 + 0.25 * pulse)))
-                var glow = ctx
-                glow.addFilter(.shadow(color: Self.accent.opacity(0.9), radius: 4 + 4 * pulse))
-                glow.stroke(path, with: .color(Self.accent), style: StrokeStyle(lineWidth: 2))
-            } else {
-                stroke(path, line, color)
             }
 
-            // Leader line and numbered balloon
-            let balloonRadius: CGFloat = 3.4
-            let b = part.balloon
-            let dx = anchor.x - b.x, dy = anchor.y - b.y
-            let len = max(sqrt(dx * dx + dy * dy), 0.01)
-            let start = CGPoint(x: b.x + dx / len * balloonRadius, y: b.y + dy / len * balloonRadius)
-            stroke(Path { $0.move(to: p(start.x, start.y)); $0.addLine(to: p(anchor.x, anchor.y)) }, thin,
-                   on ? Self.accent : Self.faint)
-            ctx.fill(Path(ellipseIn: CGRect(x: p(anchor.x, anchor.y).x - 1.5, y: p(anchor.x, anchor.y).y - 1.5,
-                                            width: 3, height: 3)),
-                     with: .color(on ? Self.accent : Self.faint))
-            let bRect = rect(CGRect(x: b.x - balloonRadius, y: b.y - balloonRadius,
-                                    width: balloonRadius * 2, height: balloonRadius * 2))
-            ctx.fill(Path(ellipseIn: bRect), with: .color(on ? Self.accent : Self.paper))
-            stroke(Path(ellipseIn: bRect), thin, on ? Self.accent : Self.ink)
-            label("\(part.number)", at: p(b.x, b.y), size: 7.5, color: on ? .white : Self.ink)
+            // Leader and square tag
+            let color = on ? Theme.signal : Theme.construction
+            let t = part.tag
+            line(p(t.x, t.y), p(anchor.x, anchor.y), color, on ? 1.2 : 0.7, passes: 1, overshoot: 0)
+            let dot = p(anchor.x, anchor.y)
+            ctx.fill(Path(ellipseIn: CGRect(x: dot.x - 1.6, y: dot.y - 1.6, width: 3.2, height: 3.2)), with: .color(color))
+            let tagSize = CGSize(width: 9 * s, height: 6 * s)
+            let tagRect = CGRect(x: p(t.x, t.y).x - tagSize.width / 2, y: p(t.x, t.y).y - tagSize.height / 2,
+                                 width: tagSize.width, height: tagSize.height)
+            ctx.fill(Path(tagRect), with: .color(on ? Theme.signal : Theme.paper))
+            ctx.stroke(Path(tagRect), with: .color(on ? Theme.signal : Theme.ink), lineWidth: 1)
+            ctx.draw(Text(String(format: "%02d", part.number)).font(Theme.mono(7.5, .bold))
+                        .foregroundColor(on ? Theme.onSignal : Theme.ink),
+                     at: p(t.x, t.y), anchor: .center)
         }
     }
 
     private func dimension(_ ctx: inout GraphicsContext, from a: CGPoint, to b: CGPoint, text: String, scale: CGFloat) {
-        let color = Self.faint
-        ctx.stroke(Path { $0.move(to: a); $0.addLine(to: b) }, with: .color(color), lineWidth: 0.6)
+        let color = Theme.construction
+        ctx.stroke(Path { $0.move(to: a); $0.addLine(to: b) }, with: .color(color), lineWidth: 0.7)
         let angle = atan2(b.y - a.y, b.x - a.x)
         for (point, dir) in [(a, angle), (b, angle + .pi)] {
             var arrow = Path()
-            let l: CGFloat = 2.2 * scale
+            let l: CGFloat = 2.4 * scale
             arrow.move(to: point)
-            arrow.addLine(to: CGPoint(x: point.x + cos(dir + 0.35) * l, y: point.y + sin(dir + 0.35) * l))
-            arrow.addLine(to: CGPoint(x: point.x + cos(dir - 0.35) * l, y: point.y + sin(dir - 0.35) * l))
+            arrow.addLine(to: CGPoint(x: point.x + cos(dir + 0.3) * l, y: point.y + sin(dir + 0.3) * l))
+            arrow.addLine(to: CGPoint(x: point.x + cos(dir - 0.3) * l, y: point.y + sin(dir - 0.3) * l))
             arrow.closeSubpath()
             ctx.fill(arrow, with: .color(color))
         }
@@ -252,11 +305,10 @@ struct CameraDiagram: View {
         ctx.drawLayer { layer in
             layer.translateBy(x: mid.x, y: mid.y)
             if abs(b.x - a.x) < abs(b.y - a.y) { layer.rotate(by: .degrees(-90)) }
-            let resolved = layer.resolve(Text(text).font(.system(size: 8, weight: .medium, design: .monospaced))
-                .foregroundColor(.white.opacity(0.7)))
+            let resolved = layer.resolve(Text(text).font(Theme.mono(8, .medium)).foregroundColor(color))
             let sz = resolved.measure(in: CGSize(width: 200, height: 50))
             layer.fill(Path(CGRect(x: -sz.width / 2 - 2, y: -sz.height / 2, width: sz.width + 4, height: sz.height)),
-                       with: .color(Self.paper))
+                       with: .color(Theme.paper))
             layer.draw(resolved, at: .zero, anchor: .center)
         }
     }

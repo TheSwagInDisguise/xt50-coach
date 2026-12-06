@@ -12,7 +12,7 @@ struct QuizView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("What would you set?").font(.headline)
+            Text("What would you set?").font(Theme.mono(13, .bold)).textCase(.uppercase)
             HStack(alignment: .top) {
                 guessColumn("Aperture") {
                     Picker("Aperture", selection: $guessN) {
@@ -37,15 +37,14 @@ struct QuizView: View {
 
             if !revealed {
                 Button { withAnimation(.snappy) { revealed = true } } label: {
-                    Text("Check my guess").frame(maxWidth: .infinity)
+                    Text("Check my guess")
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
+                .buttonStyle(SignalButtonStyle())
             } else {
-                Text(answer.reasoning).font(.callout).foregroundStyle(.secondary)
+                Text(answer.reasoning).font(.callout).foregroundStyle(Theme.inkMuted)
                 feedback
                 Button("Try again") { withAnimation { revealed = false } }
+                    .buttonStyle(OutlineButtonStyle())
             }
         }
         .card()
@@ -57,7 +56,7 @@ struct QuizView: View {
     private func guessColumn<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 2) {
             content()
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(Theme.label).textCase(.uppercase).foregroundStyle(Theme.inkMuted)
         }
         .frame(maxWidth: .infinity)
     }
@@ -76,7 +75,7 @@ struct QuizView: View {
             } else {
                 Label(String(format: "Your photo would be %.1f stops too %@.", abs(total), total > 0 ? "bright" : "dark"),
                       systemImage: total > 0 ? "sun.max.fill" : "moon.fill")
-                    .foregroundStyle(.orange).font(.subheadline.bold())
+                    .foregroundStyle(Theme.signalText).font(.subheadline.bold())
             }
             line("Aperture", apertureStops,
                  more: "wider — more light, blurrier background",
@@ -89,7 +88,7 @@ struct QuizView: View {
                  less: "lower — darker, cleaner")
             if abs(total) < 0.4 && (abs(apertureStops) > 0.4 || abs(shutterStops) > 0.4) {
                 Text("Same brightness, different trade-off. That's a creative choice, not a mistake — but check it suits what you're shooting.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Theme.inkMuted)
             }
         }
     }
@@ -189,6 +188,7 @@ struct SettingsView: View {
                 }
                 .font(.footnote)
             }
+            .specForm()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -200,7 +200,6 @@ struct SettingsView: View {
                 refreshHint()
             }
         }
-        .tint(Color.accentColor)
     }
 
     private func refreshHint() {

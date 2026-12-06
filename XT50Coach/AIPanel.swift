@@ -13,26 +13,28 @@ struct AIPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(enabled ? "Tricky light? Ask \(name)" : "Tricky light? Ask AI", systemImage: "sparkles")
-                .font(.headline)
+            Text(enabled ? "Tricky light? Ask \(name)" : "Tricky light? Ask AI")
+                .font(Theme.mono(13, .bold))
+                .textCase(.uppercase)
 
             if !enabled && assistant.advice == nil {
                 Text("For backlight, snow, sunsets or stage lights, Claude or Gemini can look at the scene and adjust the settings. It's off by default and only runs when you tap it, using your own API key.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.inkMuted)
                 Button("Set up in Settings", action: openSettings)
-                    .font(.subheadline)
+                    .buttonStyle(OutlineButtonStyle())
             } else {
                 if assistant.advice == nil {
                     Text("\(name) looks at this frame and the light reading. Each tap is one request.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.inkMuted)
                 }
                 TextField("Anything tricky? e.g. \"sunset behind my friend\" (optional)", text: $note, axis: .vertical)
                     .font(.subheadline)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                    .background(Theme.ground)
+                    .overlay(Rectangle().strokeBorder(Theme.hairline, lineWidth: 1))
                     .lineLimit(1...3)
 
                 Button {
@@ -40,19 +42,15 @@ struct AIPanel: View {
                 } label: {
                     HStack {
                         if assistant.isLoading {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(Theme.onSignal)
                             Text("Asking \(name)…")
                         } else {
-                            Image(systemName: "sparkles")
                             Text(assistant.advice == nil ? "Ask \(name)" : "Ask again")
-                            Text("· ≈\(model.estimateLabel)").foregroundStyle(.white.opacity(0.8))
+                            Text("≈\(model.estimateLabel)").opacity(0.7)
                         }
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
+                .buttonStyle(SignalButtonStyle())
                 .disabled(assistant.isLoading || !enabled)
 
                 if let error = assistant.errorMessage {
@@ -82,7 +80,7 @@ struct AIPanel: View {
                 if let cost = assistant.lastCost {
                     Text("\(source) · \(AIModel.format(cost))")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.inkMuted)
                 }
             }
             HStack {
@@ -96,7 +94,7 @@ struct AIPanel: View {
             if !advice.trickyLight.isEmpty {
                 Label(advice.trickyLight, systemImage: "sun.max.trianglebadge.exclamationmark")
                     .font(.footnote)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.signalText)
             }
             if !assistant.useAdvice {
                 Text(advice.explanation).font(.footnote)
@@ -109,14 +107,11 @@ struct AIPanel: View {
             }
             Toggle("Use \(source)'s settings in the steps below", isOn: $assistant.useAdvice)
                 .font(.footnote)
+                .tint(Theme.signal)
         }
     }
 
     private func pill(_ text: String) -> some View {
-        Text(text)
-            .font(.subheadline.bold().monospacedDigit())
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Color.accentColor.opacity(0.15), in: Capsule())
+        SpecTag(text: text)
     }
 }

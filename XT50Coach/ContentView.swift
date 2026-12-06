@@ -66,6 +66,7 @@ struct ContentView: View {
                 .presentationDetents([Self.compactDetent, .medium, .large], selection: $detent)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                 .presentationDragIndicator(.visible)
+                .presentationBackground(Theme.ground)
                 .interactiveDismissDisabled()
                 .sheet(item: $modal) { modal in
                     switch modal {
@@ -113,12 +114,12 @@ struct ContentView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(ev.map { String(format: "EV %.1f", $0) } ?? "EV –")
-                        .font(.system(.title3, design: .rounded, weight: .semibold))
+                        .font(Theme.mono(19, .bold, relativeTo: .title3))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .animation(.snappy, value: ev.map { ($0 * 10).rounded() })
-                    Text(isLocked ? "Reading locked" : camera.phoneReading)
-                        .font(.caption2)
+                    Text(isLocked ? "READING LOCKED" : camera.phoneReading)
+                        .font(Theme.mono(10, relativeTo: .caption2))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -133,7 +134,8 @@ struct ContentView: View {
                     }
                     .buttonStyle(.glassProminent)
                     .buttonBorderShape(.circle)
-                    .tint(.orange)
+                    .tint(Theme.signal)
+                    .foregroundStyle(Theme.onSignal)
                     .accessibilityLabel("Unlock reading")
                 } else {
                     Button(action: toggleLock) {
@@ -177,11 +179,11 @@ struct ContentView: View {
     private var coachSheet: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     if let ev {
                         coachContent(ev: ev)
                     } else {
-                        ProgressView("Metering…").frame(maxWidth: .infinity).padding(.top, 40)
+                        ProgressView("Metering…").font(Theme.mono(13)).frame(maxWidth: .infinity).padding(.top, 40)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -225,15 +227,12 @@ struct ContentView: View {
         .id("results")
 
         Toggle(isOn: $practiceMode) {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Practice mode")
-                    Text("Guess the settings before you see them").font(.caption).foregroundStyle(.secondary)
-                }
-            } icon: {
-                Image(systemName: "graduationcap")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Practice mode").font(Theme.mono(14, .bold)).textCase(.uppercase)
+                Text("Guess the settings before you see them").font(.footnote).foregroundStyle(Theme.inkMuted)
             }
         }
+        .tint(Theme.signal)
         .card()
         .onChange(of: practiceMode) { _, _ in revealed = false }
 
@@ -250,17 +249,16 @@ struct ContentView: View {
         if !practiceMode || revealed {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Set it on your X-T50").font(.title3.bold())
+                    Text("Set it on your X-T50")
                     Spacer()
                     if aiActive {
-                        Label(aiName, systemImage: "sparkles")
-                            .font(.caption.bold())
-                            .foregroundStyle(Color.accentColor)
+                        Text("◆ \(aiName)").foregroundStyle(Theme.signalText)
                     }
                 }
-                Text(lens.name).font(.caption).foregroundStyle(.secondary)
+                .specHeading()
+                Text(lens.name).font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
                 CameraDiagram(highlight: current)
-                VStack(spacing: 4) {
+                VStack(spacing: 0) {
                     ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                         StepRow(number: index + 1, step: step, selected: current == step.control,
                                 onManual: { modal = .web($0) }) {
@@ -292,23 +290,15 @@ struct ContentView: View {
             .scrollIndicators(.hidden)
             .padding(.horizontal, -20)
             if manualShot == nil && (practiceMode || camera.observation == nil) && !camera.detectedReason.isEmpty {
-                Text("Full Auto: \(camera.detectedReason)").font(.caption).foregroundStyle(.secondary)
+                Text("FULL AUTO: \(camera.detectedReason)").font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
             }
         }
     }
 
-    @ViewBuilder
     private func chip(title: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        if selected {
-            Button(action: action) { Label(title, systemImage: icon).font(.subheadline.weight(.semibold)) }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-        } else {
-            Button(action: action) { Label(title, systemImage: icon).font(.subheadline.weight(.medium)) }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(.secondary)
-        }
+        Button(action: action) { SpecChip(title: title, icon: icon, selected: selected) }
+            .buttonStyle(.plain)
+            .sensoryFeedback(.selection, trigger: selected)
     }
 
     // MARK: Screenshot automation (demo mode only)
@@ -349,16 +339,7 @@ struct ContentView: View {
 
 // MARK: - Components
 
-extension View {
-    /// Rounded grouped surface used inside the coach sheet.
-    func card() -> some View {
-        padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.fill.quaternary, in: .rect(cornerRadius: 24, style: .continuous))
-    }
-}
-
-/// Big camera-style readout of the three settings.
+/// Spec-sheet readout of the three settings: heavy rule above, hairline below, ruled columns.
 struct ReadoutHeader: View {
     let rec: Recommendation
     let hidden: Bool
@@ -366,35 +347,38 @@ struct ReadoutHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            cell(hidden ? "f/?" : Scales.apertureLabel(rec.aperture), "Aperture", "camera.aperture")
-            Divider().frame(height: 40)
-            cell(hidden ? "?" : Scales.shutterLabel(rec.shutter), "Shutter", "timer")
-            Divider().frame(height: 40)
-            cell(hidden ? "?" : "\(rec.iso)", "ISO", "sun.max")
+            cell(hidden ? "f/?" : Scales.apertureLabel(rec.aperture), "Aperture")
+            Rectangle().fill(Theme.rule).frame(width: 1)
+            cell(hidden ? "?" : Scales.shutterLabel(rec.shutter), "Shutter")
+            Rectangle().fill(Theme.rule).frame(width: 1)
+            cell(hidden ? "?" : "\(rec.iso)", "ISO")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 8)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 2) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
+        .overlay(alignment: .topTrailing) {
+            if fromAI {
+                Text("AI").font(Theme.mono(9, .bold)).foregroundStyle(Theme.onSignal)
+                    .padding(.horizontal, 4).padding(.vertical, 1).background(Theme.signal)
+            }
         }
         .animation(.snappy, value: rec)
         .animation(.snappy, value: hidden)
-        .overlay(alignment: .topTrailing) {
-            if fromAI {
-                Image(systemName: "sparkles")
-                    .font(.caption.bold())
-                    .foregroundStyle(Color.accentColor)
-                    .offset(x: 2, y: -10)
-            }
-        }
     }
 
-    private func cell(_ value: String, _ caption: String, _ icon: String) -> some View {
-        VStack(spacing: 4) {
+    private func cell(_ value: String, _ caption: String) -> some View {
+        VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .font(Theme.mono(30, .medium, relativeTo: .largeTitle))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            Label(caption, systemImage: icon)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(caption)
+                .font(Theme.label)
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.inkMuted)
         }
         .frame(maxWidth: .infinity)
     }
@@ -406,15 +390,24 @@ struct RecommendationCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(rec.priority, systemImage: aiName != nil ? "sparkles" : "scope")
-                .font(.headline)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(aiName != nil ? "AI" : "WHY")
+                    .font(Theme.mono(10, .bold))
+                    .foregroundStyle(Theme.onSignal)
+                    .padding(.horizontal, 5).padding(.vertical, 2)
+                    .background(Theme.signal)
+                Text(rec.priority)
+                    .font(.headline)
+            }
             Text(rec.reasoning)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.inkMuted)
             ForEach(rec.warnings, id: \.self) { warning in
-                Label(warning, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout)
-                    .foregroundStyle(.orange)
+                HStack(alignment: .top, spacing: 8) {
+                    Text("!").font(Theme.mono(12, .bold)).foregroundStyle(Theme.onSignal)
+                        .frame(width: 18, height: 18).background(Theme.signal)
+                    Text(warning).font(.callout)
+                }
             }
         }
         .card()
@@ -430,28 +423,29 @@ struct StepRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("\(number)")
-                .font(.subheadline.bold().monospacedDigit())
-                .frame(width: 28, height: 28)
-                .background(selected ? Color.orange : Color.secondary.opacity(0.18), in: Circle())
-                .foregroundStyle(selected ? Color.white : Color.primary)
+            Text(String(format: "%02d", number))
+                .font(Theme.mono(12, .bold))
+                .frame(width: 30, height: 24)
+                .foregroundStyle(selected ? Theme.onSignal : Theme.ink)
+                .background(selected ? Theme.signal : .clear)
+                .overlay(Rectangle().strokeBorder(selected ? Theme.signal : Theme.rule, lineWidth: 1))
             VStack(alignment: .leading, spacing: 3) {
-                Text(step.title).font(.subheadline.weight(.semibold))
-                Text(step.detail).font(.footnote).foregroundStyle(.secondary)
+                Text(step.title).font(Theme.mono(13, .bold))
+                Text(step.detail).font(.footnote).foregroundStyle(Theme.inkMuted)
                 if selected, let link = step.link {
                     Button { onManual(link.url) } label: {
-                        Label("In the manual", systemImage: "book")
-                            .font(.caption.weight(.semibold))
+                        Text("→ In the manual")
                     }
-                    .buttonStyle(.borderless)
-                    .padding(.top, 2)
+                    .buttonStyle(OutlineButtonStyle())
+                    .padding(.top, 4)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(10)
-        .background(selected ? Color.orange.opacity(0.10) : Color.clear,
-                    in: .rect(cornerRadius: 16, style: .continuous))
+        .padding(.vertical, 10)
+        .padding(.horizontal, 4)
+        .background(selected ? Theme.signal.opacity(0.08) : .clear)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
         .contentShape(.rect)
         .onTapGesture(perform: onTap)
         .accessibilityAddTraits(.isButton)

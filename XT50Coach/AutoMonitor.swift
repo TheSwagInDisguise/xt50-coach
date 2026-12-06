@@ -11,34 +11,31 @@ struct AutoMonitorCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Circle()
-                    .fill(locked ? Color.orange : Color.green)
+                Rectangle()
+                    .fill(locked ? Theme.signal : Color.green)
                     .frame(width: 8, height: 8)
                     .opacity(locked ? 1 : (pulse ? 0.25 : 1))
                     .animation(locked ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
                     .onAppear { pulse = true }
-                Text(locked ? "Full Auto · reading locked" : "Full Auto is watching")
-                    .font(.headline)
+                Text(locked ? "Full Auto · locked" : "Full Auto · watching")
+                    .font(Theme.mono(13, .bold))
+                    .textCase(.uppercase)
                 Spacer()
-                Label(current.title, systemImage: current.icon)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .contentTransition(.opacity)
+                SpecChip(title: current.title, icon: current.icon, selected: true)
                     .animation(.snappy, value: current)
             }
 
-            brightness
+            EVScale(ev: observation.ev)
 
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Faces").font(.caption).foregroundStyle(.secondary)
-                    Label("\(observation.faces)", systemImage: observation.faces > 0 ? "face.smiling" : "face.dashed")
-                        .font(.subheadline.monospacedDigit())
+                    Text("Faces").font(Theme.label).textCase(.uppercase).foregroundStyle(Theme.inkMuted)
+                    Text("\(observation.faces)").font(Theme.mono(18, .bold))
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sees").font(.caption).foregroundStyle(.secondary)
+                    Text("Sees").font(Theme.label).textCase(.uppercase).foregroundStyle(Theme.inkMuted)
                     if observation.labels.isEmpty {
-                        Text("Nothing it recognises").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Nothing it recognises").font(.subheadline).foregroundStyle(Theme.inkMuted)
                     } else {
                         FlowRow(labels: observation.labels)
                     }
@@ -46,49 +43,21 @@ struct AutoMonitorCard: View {
             }
 
             if !locked && observation.candidate != current {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label("Leaning towards \(observation.candidate.title): \(observation.candidateReason)",
-                          systemImage: "arrow.triangle.2.circlepath")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Leaning towards \(observation.candidate.title): \(observation.candidateReason)")
                         .font(.footnote)
-                    ProgressView(value: Double(observation.streak), total: Double(observation.needed))
+                    StepMeter(value: observation.streak, total: observation.needed)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.inkMuted)
                 .transition(.opacity)
             } else {
                 Text(locked ? "Tap the lock to resume watching." : "Why: \(observation.candidateReason). Settings update as the light changes.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.inkMuted)
             }
         }
         .card()
         .animation(.snappy, value: observation.candidate)
-    }
-
-    private var brightness: some View {
-        let ev = observation.ev
-        let fraction = min(max((ev + 6) / 22, 0), 1)   // EV -6 … 16
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("Light").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text("\(Self.describe(ev)) · EV \(String(format: "%.1f", ev))")
-                    .font(.caption.monospacedDigit())
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(LinearGradient(colors: [.indigo, .purple, .orange, .yellow],
-                                                  startPoint: .leading, endPoint: .trailing))
-                        .opacity(0.35)
-                    Circle()
-                        .fill(.white)
-                        .shadow(radius: 1.5)
-                        .frame(width: 12, height: 12)
-                        .offset(x: (geo.size.width - 12) * fraction)
-                }
-            }
-            .frame(height: 12)
-            .animation(.snappy, value: (ev * 4).rounded())
-        }
     }
 
     static func describe(_ ev: Double) -> String {
@@ -104,6 +73,68 @@ struct AutoMonitorCard: View {
     }
 }
 
+/// A ruler from EV −6 to 16 with an orange pointer, like the scale on a hand-held meter.
+private struct EVScale: View {
+    let ev: Double
+    private static let range: ClosedRange<Double> = -6...16
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Light").font(Theme.label).textCase(.uppercase).foregroundStyle(Theme.inkMuted)
+                Spacer()
+                Text("\(AutoMonitorCard.describe(ev)) · EV \(String(format: "%.1f", ev))")
+                    .font(Theme.mono(11, .medium))
+            }
+            Canvas { ctx, size in
+                let span = Self.range.upperBound - Self.range.lowerBound
+                func x(_ v: Double) -> CGFloat { CGFloat((v - Self.range.lowerBound) / span) * (size.width - 2) + 1 }
+                var ticks = Path()
+                for v in stride(from: Self.range.lowerBound, through: Self.range.upperBound, by: 1) {
+                    let major = Int(v) % 4 == 0
+                    ticks.move(to: CGPoint(x: x(v), y: 10))
+                    ticks.addLine(to: CGPoint(x: x(v), y: major ? 20 : 15))
+                    if major {
+                        ctx.draw(Text("\(Int(v))").font(Theme.mono(9)).foregroundColor(Theme.inkMuted),
+                                 at: CGPoint(x: x(v), y: 28), anchor: .center)
+                    }
+                }
+                ctx.stroke(Path { $0.move(to: CGPoint(x: 0, y: 10)); $0.addLine(to: CGPoint(x: size.width, y: 10)) },
+                           with: .color(Theme.ink), lineWidth: 1)
+                ctx.stroke(ticks, with: .color(Theme.ink), lineWidth: 1)
+                let px = x(min(max(ev, Self.range.lowerBound), Self.range.upperBound))
+                var pointer = Path()
+                pointer.move(to: CGPoint(x: px, y: 10))
+                pointer.addLine(to: CGPoint(x: px - 5, y: 1))
+                pointer.addLine(to: CGPoint(x: px + 5, y: 1))
+                pointer.closeSubpath()
+                ctx.fill(pointer, with: .color(Theme.signal))
+                ctx.fill(Path(CGRect(x: px - 1, y: 10, width: 2, height: 12)), with: .color(Theme.signal))
+            }
+            .frame(height: 34)
+            .animation(.snappy, value: (ev * 4).rounded())
+            .accessibilityLabel("Light level EV \(String(format: "%.1f", ev))")
+        }
+    }
+}
+
+/// Segmented progress (e.g. 2 of 3 consistent detections).
+private struct StepMeter: View {
+    let value: Int
+    let total: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<max(total, 1), id: \.self) { i in
+                Rectangle()
+                    .fill(i < value ? Theme.signal : Color.clear)
+                    .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+                    .frame(height: 8)
+            }
+        }
+    }
+}
+
 /// Recognised labels as small capsules that wrap onto new lines.
 private struct FlowRow: View {
     let labels: [SceneLabel]
@@ -112,10 +143,11 @@ private struct FlowRow: View {
         FlowLayout(spacing: 6) {
             ForEach(labels, id: \.self) { label in
                 Text("\(label.name) \(Int((label.confidence * 100).rounded()))%")
-                    .font(.caption.weight(.medium).monospacedDigit())
-                    .padding(.horizontal, 8)
+                    .font(Theme.mono(11, .medium))
+                    .padding(.horizontal, 7)
                     .padding(.vertical, 3)
-                    .background(Color.accentColor.opacity(0.12 + 0.25 * label.confidence), in: Capsule())
+                    .background(Theme.signal.opacity(0.08 + 0.3 * label.confidence))
+                    .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
             }
         }
     }
