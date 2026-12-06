@@ -21,7 +21,7 @@ struct AutoMonitorCard: View {
                     .font(Theme.mono(13, .bold))
                     .textCase(.uppercase)
                 Spacer()
-                SpecChip(title: current.title, icon: current.icon, selected: true)
+                SpecChip(title: current.title, icon: current.icon)
                     .animation(.snappy, value: current)
             }
 
@@ -88,7 +88,7 @@ private struct EVScale: View {
             }
             Canvas { ctx, size in
                 let span = Self.range.upperBound - Self.range.lowerBound
-                func x(_ v: Double) -> CGFloat { CGFloat((v - Self.range.lowerBound) / span) * (size.width - 2) + 1 }
+                func x(_ v: Double) -> CGFloat { CGFloat((v - Self.range.lowerBound) / span) * (size.width - 24) + 12 }
                 var ticks = Path()
                 for v in stride(from: Self.range.lowerBound, through: Self.range.upperBound, by: 1) {
                     let major = Int(v) % 4 == 0
