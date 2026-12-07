@@ -221,7 +221,7 @@ struct DialView: View {
         let r = size.width / 2
         // Knurled rim.
         for i in 0..<72 {
-            let a = Double(i) / 72 * 2 * .pi
+            let a = CGFloat(i) / 72 * 2 * .pi
             let p1 = CGPoint(x: c.x + cos(a) * (r - 4), y: c.y + sin(a) * (r - 4))
             let p2 = CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r)
             ctx.stroke(Path { $0.move(to: p1); $0.addLine(to: p2) }, with: .color(Theme.inkMuted.opacity(0.7)), lineWidth: 1)
