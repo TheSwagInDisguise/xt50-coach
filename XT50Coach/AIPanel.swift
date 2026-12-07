@@ -105,7 +105,7 @@ struct AIPanel: View {
             if advice.meteringMode != "multi" {
                 Label("Metering: \(advice.meteringLabel)", systemImage: "camera.metering.spot").font(.footnote)
             }
-            Toggle("Use \(source)'s settings in the steps below", isOn: $assistant.useAdvice)
+            Toggle("Use \(source)'s settings for the readout and steps", isOn: $assistant.useAdvice)
                 .font(.footnote)
                 .tint(Theme.signal)
         }

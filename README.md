@@ -8,7 +8,7 @@ An iPhone app that teaches you how to shoot in full manual on a Fujifilm X-T50.
   <img src="docs/screenshots/09-astro.png" width="250" alt="Astro mode steps">
 </p>
 
-Point your phone at what you want to photograph. The app:
+Point your phone at what you want to photograph. The viewfinder fills the top of the screen; underneath sits an instrument panel with the suggested settings on an orange readout and the camera's own controls drawn as dials (aperture ring, ISO, shutter speed dial) turned to the right positions. Tap the readout or a dial, or swipe the panel up, for step-by-step instructions on setting that control on the camera. The app:
 
 1. **Meters the light**: it reads the exposure the iPhone camera picks and converts it to a scene brightness (EV).
 2. **Full Auto** watches the scene with Apple's on-device Vision framework and shows what it sees: brightness, faces and recognised objects. It picks the shot type (portrait, landscape, action, everyday, low light, night or astro), switching only after it has seen the same thing a few times in a row so it doesn't flicker. You can also pick the type yourself.
@@ -18,8 +18,9 @@ Point your phone at what you want to photograph. The app:
    - **Astro**: wide open, the longest shutter before stars trail at your lens's widest focal length, high ISO, manual focus on a star.
 4. **Shows where each setting lives on the X-T50**, step by step, on a concept-sketch drawing of the camera (top and rear views, pencil linework, construction lines and numbered callouts) with the right control highlighted in orange. Menu paths follow the owner's manual, and each step links to the relevant manual page.
 5. **X-T50 manual in the app**: open Fujifilm's online manual, download the official PDF to your phone for offline reading (searchable), and work through a setup checklist for manual shooting. **Search** finds controls, checklist items and, once the PDF is downloaded, every page of the manual, and jumps to the match.
-6. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change.
-7. **Ask AI (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude** or **Ask Gemini**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
+6. **Built-in flash**: tap **Flash** for settings that use the X-T50's pop-up flash: fill flash in daylight (held at the 1/180 s sync speed), flash as the main light indoors, or slow sync for people in front of night scenes. It shows how far the small flash reaches (guide number about 3.9) and walks you through raising it and setting TTL, the flash mode and the mechanical shutter.
+7. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change.
+8. **Ask AI (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude** or **Ask Gemini**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
 
 Everything except Ask AI and the manual runs on your phone, with no account and no network.
 
@@ -52,6 +53,8 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/07-ask-claude.png" width="250"> | <img src="docs/screenshots/11-ask-gemini.png" width="250"> | <img src="docs/screenshots/03-practice-mode.png" width="250"> |
 | **Manual and setup checklist** | **Searching the manual** | **Settings** |
 | <img src="docs/screenshots/10-manual.png" width="250"> | <img src="docs/screenshots/12-manual-search.png" width="250"> | <img src="docs/screenshots/05-settings.png" width="250"> |
+| **Built-in flash** | **Flash setup steps** | |
+| <img src="docs/screenshots/13-flash.png" width="250"> | <img src="docs/screenshots/14-flash-steps.png" width="250"> | |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 

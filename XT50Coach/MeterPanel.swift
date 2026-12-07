@@ -28,14 +28,14 @@ struct MeterPanel: View {
             HStack(alignment: .bottom, spacing: 12) {
                 Button { onOpen(.qButton) } label: {
                     DialView(dial: .iso, position: show ? rec.map { DialFace.iso.position(iso: $0.iso) } : nil,
-                             diameter: 116, caption: "ISO · Q MENU",
+                             diameter: 138, caption: "ISO · Q MENU",
                              note: show ? rec.map { "\($0.iso)" } : nil)
                 }
                 .buttonStyle(PressDimStyle())
                 Spacer(minLength: 0)
                 Button { onOpen(.shutterDial) } label: {
                     DialView(dial: .shutter, position: show ? rec.map { DialFace.shutter.position(shutter: $0) } : nil,
-                             diameter: 168, caption: "SHUTTER DIAL", note: show ? rec.map(Self.shutterNote) : nil)
+                             diameter: 192, caption: "SHUTTER DIAL", note: show ? rec.map(Self.shutterNote) : nil)
                 }
                 .buttonStyle(PressDimStyle())
             }
@@ -211,7 +211,7 @@ struct DialView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
-        .frame(width: max(diameter, 150))
+        .frame(width: max(diameter, 146))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(caption): \(note ?? "not shown")")
     }
@@ -230,15 +230,15 @@ struct DialView: View {
                    with: .color(Theme.hairline), lineWidth: 1)
         // Engraved values, reading outward from the centre.
         let labels = dial.labels
-        let fontSize: CGFloat = diameter > 140 ? 13 : 11
+        let fontSize: CGFloat = diameter > 160 ? 12 : 11
         for (i, label) in labels.enumerated() {
             let angle = Angle.degrees(Double(i) / Double(labels.count) * 360)
             ctx.drawLayer { layer in
                 layer.translateBy(x: c.x, y: c.y)
                 layer.rotate(by: angle)
                 let color = dial.isLetter(label) ? Theme.signalText : Theme.ink
-                let text = Text(label).font(Theme.mono(label.count > 4 ? fontSize - 2 : fontSize, .bold)).foregroundColor(color)
-                layer.draw(text, at: CGPoint(x: 0, y: -(r - 20)), anchor: .center)
+                let text = Text(label).font(Theme.mono(label.count >= 5 ? fontSize - 3 : (label.count == 4 ? fontSize - 2 : fontSize), .bold)).foregroundColor(color)
+                layer.draw(text, at: CGPoint(x: 0, y: -(r - 18)), anchor: .center)
             }
         }
         // Centre boss.
