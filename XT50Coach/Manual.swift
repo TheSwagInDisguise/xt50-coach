@@ -17,6 +17,8 @@ enum ManualLink: String {
     case screenMenu = "menu_setup/screen_set-up/"
     case buttonDialMenu = "menu_setup/button-dial_setting/"
     case quickMenu = "shortcuts/quick_menu/"
+    case flash = "taking_photo/flash/"
+    case flashSettings = "menu_shooting/flash_setting/"
 
     static let base = "https://fujifilm-dsc.com/en/manual/x-t50/"
     var url: URL { URL(string: Self.base + rawValue)! }

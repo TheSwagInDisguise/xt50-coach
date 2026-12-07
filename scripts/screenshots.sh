@@ -50,14 +50,16 @@ xcrun simctl ui "$UDID" appearance light
 shot 01-viewfinder      -demoShot landscape -demoEV 14
 shot 02-camera-steps    -demoShot portrait -demoEV 12 -demoLock YES -demoDetent large -demoScroll steps -demoStep apertureRing
 shot 03-practice-mode   -demoShot action -demoEV 11 -demoPractice YES -demoRevealed YES -demoDetent large -demoScroll results
-shot 04-night-tripod    -demoShot night -demoEV 1 -demoDetent medium
+shot 04-night-tripod    -demoShot night -demoManualShot night -demoEV 1
 shot 05-settings        -demoShot everyday -demoEV 12 -demoSettings YES -claudeEnabled YES
 shot 07-ask-claude      -demoShot portrait -demoEV 13 -claudeEnabled YES -demoClaude YES -demoDetent large -demoScroll claude
-shot 08-full-auto       -demoShot landscape -demoEV 13 -demoDetent large
+shot 08-full-auto       -demoShot landscape -demoEV 13 -demoDetent large -demoScroll auto
 shot 09-astro           -demoShot astro -demoManualShot astro -demoEV m6 -demoDetent large -demoStep focusSelector
 shot 10-manual          -demoShot everyday -demoEV 12 -demoManual YES
 shot 11-ask-gemini      -demoShot portrait -demoEV 13 -claudeEnabled YES -aiProvider gemini -demoClaude YES -demoDetent large -demoScroll claude
 shot 12-manual-search   -demoShot everyday -demoEV 12 -demoManual YES -demoManualQuery dial
+shot 13-flash           -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES
+shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium
 xcrun simctl ui "$UDID" appearance light

@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Full-screen viewfinder with floating Liquid Glass controls and a draggable coach sheet.
+/// Viewfinder on top, the instrument panel underneath. Tapping the readout or a dial (or swiping the panel up)
+/// opens the coach sheet with the step-by-step guide for that control.
 struct ContentView: View {
-    static let compactDetent = PresentationDetent.height(220)
-
     @StateObject private var camera = CameraManager()
     @StateObject private var ai = AIAssistant()
     @AppStorage("lensID") private var lensID = Lens.all[0].id
@@ -15,11 +14,14 @@ struct ContentView: View {
     @State private var manualShot: ShotType?
     @State private var lockedEV: Double?
     @State private var lockedShot: ShotType?
+    @State private var flashOn = false
     @State private var practiceMode = false
     @State private var revealed = false
     @State private var selectedControl: CameraControl?
+    @State private var showCoach = false
     @State private var modal: Modal?
-    @State private var detent: PresentationDetent = ContentView.compactDetent
+    @State private var coachModal: Modal?
+    @State private var detent: PresentationDetent = .large
     @State private var scrollTarget: String?
     @Environment(\.scenePhase) private var phase
 
@@ -44,43 +46,67 @@ struct ContentView: View {
         }
     }
 
+    /// Everything the screen shows for one light reading.
+    private struct Plan {
+        let baseline: Recommendation
+        let rec: Recommendation
+        let aiActive: Bool
+        let steps: [ControlStep]
+    }
+
+    private func plan(ev: Double) -> Plan {
+        let baseline = flashOn ? ExposureEngine.recommendFlash(ev: ev, shot: shot, lens: lens)
+                               : ExposureEngine.recommend(ev: ev, shot: shot, lens: lens)
+        let aiActive = !practiceMode && !flashOn && ai.useAdvice && ai.advice != nil
+        let rec = aiActive ? ai.advice!.recommendation(lens: lens) : baseline
+        let stepShot = aiActive ? (ai.advice!.shot ?? shot) : shot
+        return Plan(baseline: baseline, rec: rec, aiActive: aiActive,
+                    steps: Guidance.steps(for: rec, shot: stepShot, lens: lens))
+    }
+
     var body: some View {
-        ZStack(alignment: .top) {
+        let current = ev.map { plan(ev: $0) }
+        VStack(spacing: 0) {
             viewfinder
-                .ignoresSafeArea()
-            topBar
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-            if camera.permissionDenied {
-                Label("Camera access is off. Turn it on in Settings → X-T50 Coach → Camera.",
-                      systemImage: "camera.badge.ellipsis")
-                    .font(.callout)
-                    .padding()
-                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
-                    .padding(.horizontal, 24)
-                    .frame(maxHeight: .infinity)
-            }
-        }
-        .sheet(isPresented: .constant(true)) {
-            coachSheet
-                .presentationDetents([Self.compactDetent, .medium, .large], selection: $detent)
-                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                .presentationDragIndicator(.visible)
-                .presentationBackground(Theme.ground)
-                .interactiveDismissDisabled()
-                .sheet(item: $modal) { modal in
-                    switch modal {
-                    case .settings:
-                        SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID)
-                            .tint(Color.accentColor)
-                    case .manual:
-                        NavigationStack { ManualView(showsDoneButton: true) }
-                    case let .web(url):
-                        SafariView(url: url).ignoresSafeArea()
+                .overlay(alignment: .top) { statusBar.padding(.horizontal, 16).padding(.top, 58) }
+                .overlay {
+                    if camera.permissionDenied {
+                        Label("Camera access is off. Turn it on in Settings → X-T50 Coach → Camera.",
+                              systemImage: "camera.badge.ellipsis")
+                            .font(.callout)
+                            .padding()
+                            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                            .padding(.horizontal, 24)
                     }
                 }
+                .clipped()
+            panel(current)
+        }
+        .ignoresSafeArea(edges: .top)
+        .background(Theme.ground.ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
+        .sheet(isPresented: $showCoach) {
+            coachSheet(current)
+                .presentationDetents([.medium, .large], selection: $detent)
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Theme.ground)
+                .sheet(item: $coachModal) { modal in
+                    if case let .web(url) = modal { SafariView(url: url).ignoresSafeArea() }
+                }
+        }
+        .sheet(item: $modal) { modal in
+            switch modal {
+            case .settings:
+                SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID)
+                    .tint(Color.accentColor)
+            case .manual:
+                NavigationStack { ManualView(showsDoneButton: true) }
+            case let .web(url):
+                SafariView(url: url).ignoresSafeArea()
+            }
         }
         .sensoryFeedback(.impact, trigger: isLocked)
+        .sensoryFeedback(.selection, trigger: flashOn)
         .onAppear {
             camera.start()
             applyDemoState()
@@ -92,11 +118,11 @@ struct ContentView: View {
             revealed = false
             selectedControl = nil
         }
+        .onChange(of: flashOn) { _, _ in revealed = false }
     }
 
     // MARK: Viewfinder
 
-    @ViewBuilder
     private var viewfinder: some View {
         ZStack {
             if CameraManager.isDemo {
@@ -107,61 +133,99 @@ struct ContentView: View {
             ThirdsGrid()
         }
         .background(.black)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var topBar: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(ev.map { String(format: "EV %.1f", $0) } ?? "EV –")
-                        .font(Theme.mono(19, .bold, relativeTo: .title3))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .animation(.snappy, value: ev.map { ($0 * 10).rounded() })
-                    Text(isLocked ? "READING LOCKED" : camera.phoneReading)
-                        .font(Theme.mono(10, relativeTo: .caption2))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .glassEffect(.regular, in: .capsule)
-
-                if isLocked {
-                    Button(action: toggleLock) {
-                        Image(systemName: "lock.fill").font(.title3).frame(width: 30, height: 34)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .buttonBorderShape(.circle)
-                    .tint(Theme.signal)
-                    .foregroundStyle(Theme.onSignal)
-                    .accessibilityLabel("Unlock reading")
-                } else {
-                    Button(action: toggleLock) {
-                        Image(systemName: "lock.open").font(.title3).frame(width: 30, height: 34)
-                    }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .disabled(camera.ev100 == nil)
-                    .accessibilityLabel("Lock reading")
-                }
-
-                Button { modal = .manual } label: {
-                    Image(systemName: "book").font(.title3).frame(width: 30, height: 34)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel("X-T50 manual")
-
-                Button { modal = .settings } label: {
-                    Image(systemName: "gearshape").font(.title3).frame(width: 30, height: 34)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel("Settings")
-            }
+    /// What Full Auto sees, over the top of the viewfinder.
+    private var statusBar: some View {
+        HStack(spacing: 8) {
+            Rectangle()
+                .fill(isLocked ? Theme.signal : (manualShot == nil ? Color.green : Theme.ink))
+                .frame(width: 7, height: 7)
+            Text(statusText)
+                .font(Theme.mono(11, .bold))
+                .textCase(.uppercase)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Text(isLocked ? "READING HELD" : camera.phoneReading)
+                .font(Theme.mono(10))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .glassEffect(.regular, in: .rect(cornerRadius: 12))
+    }
+
+    private var statusText: String {
+        if manualShot != nil { return "Manual · \(shot.title)" }
+        let sees = camera.observation?.labels.first.map { " · sees \($0.name)" } ?? ""
+        return "Full Auto · \(autoShot.title)\(sees)"
+    }
+
+    // MARK: Panel
+
+    private func panel(_ current: Plan?) -> some View {
+        VStack(spacing: 14) {
+            Capsule().fill(Theme.hairline).frame(width: 36, height: 4)
+            MeterPanel(rec: current?.rec, hidden: practiceMode && !revealed, ev: ev, lens: lens,
+                       modeTitle: flashOn ? "⚡ \(current?.rec.flash?.role.rawValue ?? "Flash")" : shot.title,
+                       fromAI: current?.aiActive == true) { control in
+                openCoach(control)
+            }
+            buttonBar
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .background(Theme.ground)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+            if value.translation.height < -40 { openCoach(nil) }
+        })
+    }
+
+    private var buttonBar: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Menu {
+                Picker("Shot type", selection: $manualShot) {
+                    Label("Full Auto (\(autoShot.title))", systemImage: "eye").tag(ShotType?.none)
+                    ForEach(ShotType.allCases) { type in
+                        Label(type.title, systemImage: type.icon).tag(ShotType?.some(type))
+                    }
+                }
+            } label: {
+                PanelButton(icon: manualShot == nil ? "eye" : shot.icon, caption: manualShot == nil ? "AUTO" : "MODE")
+            }
+            .accessibilityLabel("Shot type: \(manualShot == nil ? "Full Auto" : shot.title)")
+            Spacer(minLength: 0)
+            Button { flashOn.toggle() } label: {
+                PanelButton(icon: flashOn ? "bolt.fill" : "bolt.slash", caption: "FLASH", active: flashOn)
+            }
+            .accessibilityLabel(flashOn ? "Built-in flash on" : "Built-in flash off")
+            Spacer(minLength: 0)
+            Button(action: toggleLock) { HoldButton(locked: isLocked) }
+                .disabled(camera.ev100 == nil && !isLocked)
+                .accessibilityLabel(isLocked ? "Release the held reading" : "Hold this light reading")
+            Spacer(minLength: 0)
+            Button { openCoach(nil) } label: { PanelButton(icon: "list.number", caption: "STEPS") }
+            Spacer(minLength: 0)
+            Button { modal = .manual } label: { PanelButton(icon: "book", caption: "MANUAL") }
+            Spacer(minLength: 0)
+            Button { modal = .settings } label: { PanelButton(icon: "gearshape", caption: "SET UP") }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func openCoach(_ control: CameraControl?) {
+        if let control, let ev, plan(ev: ev).steps.contains(where: { $0.control == control }) {
+            selectedControl = control
+        } else if control != nil {
+            selectedControl = nil
+        }
+        scrollTarget = nil
+        showCoach = true
     }
 
     private func toggleLock() {
@@ -176,12 +240,12 @@ struct ContentView: View {
 
     // MARK: Coach sheet
 
-    private var coachSheet: some View {
+    private func coachSheet(_ current: Plan?) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if let ev {
-                        coachContent(ev: ev)
+                    if let current, let ev {
+                        coachContent(current, ev: ev)
                     } else {
                         ProgressView("Metering…").font(Theme.mono(13)).frame(maxWidth: .infinity).padding(.top, 40)
                     }
@@ -200,31 +264,68 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private func coachContent(ev: Double) -> some View {
-        let baseline = ExposureEngine.recommend(ev: ev, shot: shot, lens: lens)
-        let aiActive = !practiceMode && ai.useAdvice && ai.advice != nil
+    private func coachContent(_ p: Plan, ev: Double) -> some View {
         let aiName = ai.answeredBy?.title ?? aiModel.provider.title
-        let rec = aiActive ? ai.advice!.recommendation(lens: lens) : baseline
-        let stepShot = aiActive ? (ai.advice!.shot ?? shot) : shot
-        let steps = Guidance.steps(for: rec, shot: stepShot, lens: lens)
-        let current = selectedControl ?? steps.first?.control
+        let current = selectedControl ?? p.steps.first?.control
 
-        ReadoutHeader(rec: rec, hidden: practiceMode && !revealed, fromAI: aiActive)
-        shotChips
+        ReadoutHeader(rec: p.rec, hidden: practiceMode && !revealed, fromAI: p.aiActive)
+
+        if practiceMode {
+            QuizView(answer: p.baseline, lens: lens, revealed: $revealed).id("results")
+        }
+
+        if !practiceMode || revealed {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Set it on your X-T50")
+                    Spacer()
+                    if p.aiActive {
+                        Text("◆ \(aiName)").foregroundStyle(Theme.signalText)
+                    } else if flashOn {
+                        Text("⚡ Flash").foregroundStyle(Theme.signalText)
+                    }
+                }
+                .specHeading()
+                Text(lens.name).font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
+                CameraDiagram(highlight: current)
+                VStack(spacing: 0) {
+                    ForEach(Array(p.steps.enumerated()), id: \.element.id) { index, step in
+                        StepRow(number: index + 1, step: step, selected: current == step.control,
+                                onManual: { coachModal = .web($0) }) {
+                            withAnimation(.snappy) { selectedControl = step.control }
+                        }
+                    }
+                }
+            }
+            .card()
+            .id("steps")
+
+            if !practiceMode {
+                RecommendationCard(rec: p.rec, aiName: p.aiActive ? aiName : nil).id("why")
+            }
+        }
+
+        if let flash = p.rec.flash, !practiceMode || revealed {
+            FlashCard(plan: flash)
+        }
 
         if manualShot == nil && !practiceMode, let observation = camera.observation {
             AutoMonitorCard(observation: observation, current: autoShot, locked: isLocked)
                 .id("auto")
         }
 
-        Group {
-            if practiceMode {
-                QuizView(answer: baseline, lens: lens, revealed: $revealed)
-            } else {
-                RecommendationCard(rec: rec, aiName: aiActive ? aiName : nil)
-            }
+        if !practiceMode && !flashOn {
+            AIPanel(assistant: ai, enabled: aiEnabled, model: aiModel, lens: lens,
+                    onAsk: { note in
+                        ai.ask(camera: camera, ev: ev, shot: shot, baseline: p.baseline, lens: lens,
+                               note: note, model: aiModel)
+                    },
+                    openSettings: {
+                        showCoach = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { modal = .settings }
+                    })
+                .id("claude")
         }
-        .id("results")
 
         Toggle(isOn: $practiceMode) {
             VStack(alignment: .leading, spacing: 2) {
@@ -235,70 +336,6 @@ struct ContentView: View {
         .tint(Theme.signal)
         .card()
         .onChange(of: practiceMode) { _, _ in revealed = false }
-
-        if !practiceMode {
-            AIPanel(assistant: ai, enabled: aiEnabled, model: aiModel, lens: lens,
-                    onAsk: { note in
-                        ai.ask(camera: camera, ev: ev, shot: shot, baseline: baseline, lens: lens,
-                               note: note, model: aiModel)
-                    },
-                    openSettings: { modal = .settings })
-                .id("claude")
-        }
-
-        if !practiceMode || revealed {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Set it on your X-T50")
-                    Spacer()
-                    if aiActive {
-                        Text("◆ \(aiName)").foregroundStyle(Theme.signalText)
-                    }
-                }
-                .specHeading()
-                Text(lens.name).font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
-                CameraDiagram(highlight: current)
-                VStack(spacing: 0) {
-                    ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-                        StepRow(number: index + 1, step: step, selected: current == step.control,
-                                onManual: { modal = .web($0) }) {
-                            withAnimation(.snappy) { selectedControl = step.control }
-                        }
-                    }
-                }
-            }
-            .card()
-            .id("steps")
-        }
-    }
-
-    private var shotChips: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    chip(title: "Full Auto · \(autoShot.title)", icon: "eye", selected: manualShot == nil) {
-                        manualShot = nil
-                    }
-                    ForEach(ShotType.allCases) { type in
-                        chip(title: type.title, icon: type.icon, selected: manualShot == type) {
-                            manualShot = type
-                        }
-                    }
-                }
-                .padding(.horizontal, 20)
-            }
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -20)
-            if manualShot == nil && (practiceMode || camera.observation == nil) && !camera.detectedReason.isEmpty {
-                Text("FULL AUTO: \(camera.detectedReason)").font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
-            }
-        }
-    }
-
-    private func chip(title: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { SpecChip(title: title, icon: icon, selected: selected) }
-            .buttonStyle(.plain)
-            .sensoryFeedback(.selection, trigger: selected)
     }
 
     // MARK: Screenshot automation (demo mode only)
@@ -309,6 +346,7 @@ struct ContentView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             if let id = defaults.string(forKey: "demoLens"), Lens.all.contains(where: { $0.id == id }) { lensID = id }
             practiceMode = defaults.bool(forKey: "demoPractice")
+            flashOn = defaults.bool(forKey: "demoFlash")
             if defaults.bool(forKey: "demoLock") {
                 lockedEV = camera.ev100
                 lockedShot = camera.detectedShot
@@ -321,19 +359,50 @@ struct ContentView: View {
                 ai.lastCost = aiModel.provider == .claude ? 0.021 : 0.008
             }
             switch defaults.string(forKey: "demoDetent") {
-            case "medium": detent = .medium
-            case "large": detent = .large
+            case "medium": detent = .medium; showCoach = true
+            case "large": detent = .large; showCoach = true
             default: break
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 revealed = defaults.bool(forKey: "demoRevealed")
                 if defaults.bool(forKey: "demoSettings") { modal = .settings }
                 if defaults.bool(forKey: "demoManual") { modal = .manual }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     scrollTarget = defaults.string(forKey: "demoScroll")
                 }
             }
         }
+    }
+}
+
+/// What the built-in flash is doing in this plan.
+struct FlashCard: View {
+    let plan: FlashPlan
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("⚡").font(Theme.mono(13, .bold))
+                Text("Built-in flash · \(plan.role.rawValue)").font(Theme.mono(13, .bold)).textCase(.uppercase)
+            }
+            HStack(spacing: 0) {
+                column("Mode", "TTL · \(plan.mode)")
+                column("Comp.", plan.compensation == 0 ? "±0" : String(format: "%+.0f", plan.compensation).replacingOccurrences(of: "-", with: "−"))
+                column("Reach", plan.reach < 1 ? String(format: "%.1f m", plan.reach) : String(format: "≈%.0f m", plan.reach.rounded()))
+            }
+            Text("Guide number about 3.9 (ISO 100). It syncs at 1/180 s or slower and doesn't fire with the electronic shutter.")
+                .font(.footnote)
+                .foregroundStyle(Theme.inkMuted)
+        }
+        .card()
+    }
+
+    private func column(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(Theme.label).textCase(.uppercase).foregroundStyle(Theme.inkMuted)
+            Text(value).font(Theme.mono(14, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

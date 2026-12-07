@@ -132,6 +132,25 @@ struct Recommendation: Equatable {
     var metering: String? = nil
     /// The camera's meter can't read this scene (stars), so its exposure scale should be ignored.
     var ignoresMeter = false
+    /// Set when the plan uses the X-T50's built-in flash.
+    var flash: FlashPlan? = nil
+}
+
+/// How the built-in flash is used for a recommendation.
+struct FlashPlan: Equatable {
+    enum Role: String {
+        case fill = "Fill"
+        case main = "Main light"
+        case slowSync = "Slow sync"
+    }
+
+    var role: Role
+    /// Flash mode in FLASH FUNCTION SETTING, as the camera labels it.
+    var mode: String
+    /// Rough distance the flash can light properly at these settings, in metres.
+    var reach: Double
+    /// Suggested flash compensation in stops.
+    var compensation: Double
 }
 
 enum ExposureEngine {
@@ -338,6 +357,124 @@ enum ExposureEngine {
         return Recommendation(aperture: n, shutter: t, iso: snappedS,
                               priority: "Stars first — pin-sharp points, as much light as possible",
                               reasoning: reasoning, warnings: warnings, ignoresMeter: true)
+    }
+
+    // MARK: Built-in flash
+
+    /// Guide number of the X-T50's pop-up flash at ISO 100, in metres (owner's manual, specifications).
+    static let flashGuideNumber = 3.9
+    /// The flash syncs at 1/180 s or slower; 1/160 is the nearest standard ⅓-stop at or below that.
+    static let flashSync = 1.0 / 160
+
+    static func flashReach(aperture n: Double, iso: Int) -> Double {
+        flashGuideNumber * sqrt(Double(iso) / 100) / n
+    }
+
+    /// Settings for shooting with the built-in flash. The flash (in TTL) lights the subject; these settings decide
+    /// how much of the surrounding light shows up, and stay at or below the 1/180 s sync speed.
+    static func recommendFlash(ev: Double, shot: ShotType, lens: Lens) -> Recommendation {
+        let handheld = 1.0 / (lens.focal * 1.5)
+        let tripod = shot == .night || shot == .astro
+        var warnings: [String] = []
+
+        let target: Double
+        switch shot {
+        case .portrait, .lowLight: target = 2.8
+        case .landscape: target = 8
+        case .action, .everyday: target = 5.6
+        case .night, .astro: target = 4
+        }
+        var n = max(target, lens.widest)
+        var s = baseISO
+        var t: Double
+        let role: FlashPlan.Role
+        let ambient = time(n: n, iso: s, ev: ev)
+
+        if ambient <= flashSync {
+            // Bright: the flash only fills shadows. The shutter can't go past the sync speed, so close the aperture.
+            role = .fill
+            t = flashSync
+            let wanted = n
+            n = aperture(t: t, iso: s, ev: ev)
+            if n > 22 {
+                n = 22
+                warnings.append("Too bright to use the flash properly even at f/22 and 1/180 s. Move into shade, or use an ND filter.")
+            } else if n > wanted * 1.12 {
+                warnings.append("The flash can't sync faster than 1/180 s, so the aperture has to close to \(Scales.apertureLabel(Scales.nearest(n, in: Scales.apertures))) instead of \(Scales.apertureLabel(wanted)) here.")
+            }
+        } else if tripod {
+            // Slow sync: a long exposure records the night scene, the flash freezes the person in front of it.
+            role = .slowSync
+            s = 400
+            t = time(n: n, iso: s, ev: ev)
+            if t > longest {
+                s = min(1600, iso(n: n, t: longest, ev: ev))
+                t = min(longest, time(n: n, iso: s, ev: ev))
+            }
+        } else {
+            // Dim: the flash is the main light; keep the background about a stop darker so the subject stands out.
+            role = .main
+            let slowest = max(handheld, 1.0 / 60)
+            t = ambient / 2
+            if t > slowest {
+                t = slowest
+                s = min(1600, max(baseISO, iso(n: n, t: t, ev: ev) / 2))
+            }
+            // Make sure the little flash reaches at least about 2 m.
+            if flashReach(aperture: n, iso: Int(s)) < 2 {
+                s = min(1600, max(s, pow(2 * n / flashGuideNumber, 2) * 100))
+            }
+            t = min(slowest, max(flashSync, time(n: n, iso: s, ev: ev) / 2))
+        }
+
+        let snappedN = Scales.nearest(n, in: Scales.apertures.filter { $0 >= lens.widest - 0.01 })
+        let snappedT = Scales.nearest(max(t, flashSync), in: Scales.shutters.filter { $0 >= flashSync * 0.99 })
+        let snappedS = Scales.nearestISO(s)
+        let reach = flashReach(aperture: snappedN, iso: snappedS)
+        let bias = role == .fill ? 0 : max(-3, min(0, log2(snappedT / time(n: snappedN, iso: Double(snappedS), ev: ev))))
+        let reachText = reach < 1 ? String(format: "%.1f m", reach) : String(format: "%.0f m", reach.rounded())
+
+        if reach < 1.5 {
+            warnings.append("The built-in flash is small (guide number about 3.9), so at \(Scales.apertureLabel(snappedN)) and ISO \(snappedS) it only reaches about \(reachText). Get close to your subject.")
+        }
+        if role == .main && bias < -2.5 {
+            warnings.append("It's dark, so the background will come out nearly black. Only what's within \(reachText) will be lit.")
+        }
+        if role == .slowSync {
+            warnings.append("Use a tripod. The person must stay still until the exposure ends, even after the flash fires.")
+        }
+        if shot == .astro {
+            warnings.append("The flash only lights the foreground a few metres away. Turn it off for the stars themselves.")
+        }
+        if !tripod && snappedT > handheld * 1.3 {
+            warnings.append("\(Scales.shutterLabel(snappedT)) is slow for hand-holding. The flash freezes your subject, but the background may blur.")
+        }
+
+        let priority: String
+        let reasoning: String
+        let mode: String
+        let compensation: Double
+        switch role {
+        case .fill:
+            mode = "STANDARD"
+            compensation = -1
+            priority = "Fill flash — lift the shadows, keep daylight in charge"
+            reasoning = "The daylight sets the exposure; the flash just opens up shadows under eyes, hats and against the sun. \(Scales.shutterLabel(snappedT)) is as fast as the flash can sync, so the aperture closes to \(Scales.apertureLabel(snappedN)). Flash compensation −1 keeps it subtle. It lights about \(reachText) at these settings."
+        case .main:
+            mode = "STANDARD"
+            compensation = 0
+            priority = "Flash as the main light — subject lit, background a touch darker"
+            reasoning = "The flash freezes and lights your subject. \(Scales.shutterLabel(snappedT)) and ISO \(snappedS) let some of the room's light in so the background isn't black, and \(Scales.apertureLabel(snappedN)) lets the flash reach about \(reachText). TTL sets the flash power for you."
+        case .slowSync:
+            mode = "SLOW SYNC."
+            compensation = 0
+            priority = "Slow sync — night scene behind, flash on the person"
+            reasoning = "The long \(Scales.shutterLabel(snappedT)) exposure records the lights behind; the flash lights the person in front (it reaches about \(reachText)). SLOW SYNC. tells the flash to expect the slow shutter."
+        }
+
+        return Recommendation(aperture: snappedN, shutter: snappedT, iso: snappedS, priority: priority,
+                              reasoning: reasoning, warnings: warnings, meterBias: bias,
+                              flash: FlashPlan(role: role, mode: mode, reach: reach, compensation: compensation))
     }
 
     /// Brightness difference in stops between two settings (positive = `a` is brighter).

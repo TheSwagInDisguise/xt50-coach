@@ -2,7 +2,7 @@ import Foundation
 
 enum CameraControl: String {
     case shutterDial, apertureRing, frontDial, rearDial, expCompDial, filmSimDial, qButton, shutterButton
-    case autoLever, focusSelector, menuButton
+    case autoLever, focusSelector, menuButton, flashLever
 }
 
 struct ControlStep: Identifiable {
@@ -16,6 +16,14 @@ struct ControlStep: Identifiable {
 /// Turns a recommendation into "where is it on the camera" steps.
 /// Menu paths follow the X-T50 owner's manual; control positions on the drawing are approximate.
 enum Guidance {
+    /// Where the shutter speed dial goes for a recommendation; nil means T (exposures longer than a second).
+    /// With flash it never starts faster than the 1/180 s sync speed.
+    static func dialPosition(for r: Recommendation) -> Double? {
+        guard r.shutter <= 1.01 else { return nil }
+        if r.flash != nil { return Scales.dialShutters.filter { $0 >= r.shutter * 0.99 }.min() ?? r.shutter }
+        return Scales.nearest(r.shutter, in: Scales.dialShutters)
+    }
+
     static func steps(for r: Recommendation, shot: ShotType, lens: Lens) -> [ControlStep] {
         var steps: [ControlStep] = []
         let longExposure = r.shutter > 1.01
@@ -26,6 +34,32 @@ enum Guidance {
             title: "Auto mode selector lever → P/S/A/M",
             detail: "The small lever by the shutter speed dial. At AUTO the camera ignores your dials, so move it off AUTO first.",
             link: .shootingMode))
+
+        if let flash = r.flash {
+            steps.append(ControlStep(
+                control: .flashLever,
+                title: "Raise the flash: ⚡ lever",
+                detail: "Slide the flash pop-up lever on the top plate, at the left end of the viewfinder hump, to raise the built-in flash. If it never fires, check SET UP → USER SETTING → SOUND & FLASH is ON.",
+                link: .flash))
+            steps.append(ControlStep(
+                control: .menuButton,
+                title: "Shutter type → MECHANICAL SHUTTER",
+                detail: "MENU/OK → SHOOTING SETTING → SHUTTER TYPE → MECHANICAL SHUTTER. The flash won't fire with the electronic shutter.",
+                link: .shootingMenu))
+            let comp = flash.compensation == 0 ? "±0" : String(format: "%+.0f", flash.compensation).replacingOccurrences(of: "-", with: "−")
+            steps.append(ControlStep(
+                control: .menuButton,
+                title: "Flash → TTL · \(flash.mode)",
+                detail: "MENU/OK → FLASH SETTING → FLASH FUNCTION SETTING (raise the flash first). Move between items with the focus stick and change them with the rear command dial: control mode TTL, flash mode \(flash.mode), compensation \(comp), sync 1ST CURTAIN. Press DISP/BACK to apply.",
+                link: .flashSettings))
+            if shot == .portrait {
+                steps.append(ControlStep(
+                    control: .menuButton,
+                    title: "Red-eye removal → FLASH",
+                    detail: "MENU/OK → FLASH SETTING → RED EYE REMOVAL → FLASH, so eyes don't glow red in flash portraits.",
+                    link: .flashSettings))
+            }
+        }
 
         if shot == .astro {
             steps.append(ControlStep(
@@ -76,12 +110,12 @@ enum Guidance {
                 detail: "In T, turn the rear command dial until the screen shows \(label).",
                 link: .shootingMode))
         } else {
-            let dial = Scales.nearest(t, in: Scales.dialShutters)
+            let dial = dialPosition(for: r) ?? t
             let dialLabel = Scales.shutterLabel(dial)
             steps.append(ControlStep(
                 control: .shutterDial,
                 title: "Shutter speed dial → \(dialLabel)",
-                detail: "Turn the shutter speed dial (top right) off A to \(dialLabel).",
+                detail: "Turn the shutter speed dial (top right) off A to \(dialLabel)." + (r.flash != nil ? " Don't go faster than 1/180 s with the flash." : ""),
                 link: .shootingMode))
             if abs(log2(dial / t)) > 0.1 {
                 steps.append(ControlStep(
@@ -145,7 +179,12 @@ enum Guidance {
             title: "Film simulation (optional) → \(sim.name)",
             detail: "\(sim.why) The film simulation dial is on the top left."))
 
-        if r.ignoresMeter {
+        if r.flash != nil {
+            steps.append(ControlStep(
+                control: .shutterButton,
+                title: "Test shot and adjust",
+                detail: "Wait for the flash to charge, then shoot. Subject too bright or too dark: change flash compensation in FLASH FUNCTION SETTING. Background too dark: use a slower shutter or a higher ISO. The exposure scale reads the room, not the flash, so it can show under."))
+        } else if r.ignoresMeter {
             steps.append(ControlStep(
                 control: .shutterButton,
                 title: "Test shot and zoom in",

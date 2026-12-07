@@ -52,6 +52,8 @@ struct CameraDiagram: View {
                  shape: .rect(CGRect(x: 70, y: 31, width: 6, height: 3.5)), tag: CGPoint(x: 80, y: 60)),
             Part(control: .focusSelector, number: 12, name: "Focus mode sel.",
                  shape: .rect(CGRect(x: 17, y: 43, width: 8, height: 3)), tag: CGPoint(x: 5, y: 55)),
+            Part(control: .flashLever, number: 13, name: "Flash lever",
+                 shape: .rect(CGRect(x: 30, y: 7, width: 4, height: 5)), tag: CGPoint(x: 30, y: -1)),
         ]
     }()
 
