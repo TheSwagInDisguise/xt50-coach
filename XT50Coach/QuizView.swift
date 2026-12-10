@@ -111,6 +111,7 @@ struct SettingsView: View {
     @AppStorage("geminiModel") private var geminiModelID = AIProvider.gemini.defaultModel.id
     @AppStorage("claudeSpendUSD") private var claudeSpend = 0.0
     @AppStorage("geminiSpendUSD") private var geminiSpend = 0.0
+    @AppStorage("meterCalibration") private var calibration = 0.0
     @Environment(\.dismiss) private var dismiss
 
     @State private var keyDraft = ""
@@ -128,6 +129,20 @@ struct SettingsView: View {
                         ForEach(Lens.all) { Text($0.name).tag($0.id) }
                     }
                     .pickerStyle(.navigationLink)
+                }
+
+                Section {
+                    NavigationLink {
+                        CalibrationView()
+                    } label: {
+                        HStack {
+                            Label("Match your X-T50", systemImage: "dial.medium")
+                            Spacer()
+                            Text(CalibrationView.stops(calibration)).font(Theme.mono(12)).foregroundStyle(Theme.inkMuted)
+                        }
+                    }
+                } footer: {
+                    Text("Teach the app from photos you've taken on the camera, so its light readings agree with your X-T50.")
                 }
 
                 Section {

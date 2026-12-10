@@ -98,6 +98,7 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     }
 
     func stop() {
+        ReadingLog.shared.flush()
         sessionQueue.async {
             if self.session.isRunning { self.session.stopRunning() }
         }
@@ -127,6 +128,15 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
                     cam.exposureMode = .continuousAutoExposure
                 }
                 cam.setExposureTargetBias(0, completionHandler: nil)
+                // HDR video and tone mapping make the phone hold its exposure down for highlights and brighten
+                // the picture afterwards, which reads as a brighter scene than the X-T50's meter sees.
+                if cam.activeFormat.isVideoHDRSupported {
+                    cam.automaticallyAdjustsVideoHDREnabled = false
+                    cam.isVideoHDREnabled = false
+                }
+                if cam.activeFormat.isGlobalToneMappingSupported {
+                    cam.isGlobalToneMappingEnabled = false
+                }
                 cam.unlockForConfiguration()
             } catch {}
 
@@ -154,19 +164,25 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         let smoothed = smoothedEV.map { $0 * 0.85 + ev * 0.15 } ?? ev
         smoothedEV = smoothed
 
+        // Correction learned from the user's own X-T50 photos (Settings → Match your X-T50).
+        let calibration = UserDefaults.standard.double(forKey: "meterCalibration")
         let now = Date()
         if now.timeIntervalSince(lastPublish) > 0.25 {
             lastPublish = now
-            let reading = "iPhone: \(Scales.apertureLabel(n)) · \(Scales.shutterLabel(t)) · ISO \(Int(iso))"
+            ReadingLog.shared.record(ev: smoothed, at: now)
+            var reading = "iPhone: \(Scales.apertureLabel(n)) · \(Scales.shutterLabel(t)) · ISO \(Int(iso))"
+            if abs(calibration) >= 0.05 {
+                reading += String(format: " · cal %+.1f", calibration)
+            }
             DispatchQueue.main.async {
-                self.ev100 = smoothed
+                self.ev100 = smoothed + calibration
                 self.phoneReading = reading
             }
         }
 
         if now.timeIntervalSince(lastClassify) > 1.0, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) {
             lastClassify = now
-            classify(pixels, ev: smoothed)
+            classify(pixels, ev: smoothed + calibration)
         }
     }
 
