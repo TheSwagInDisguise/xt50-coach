@@ -8,8 +8,10 @@ import Vision
 final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
 
-    /// Scene brightness as EV at ISO 100.
+    /// Scene brightness as EV at ISO 100, with the user's calibration applied.
     @Published var ev100: Double?
+    /// The iPhone's own reading before calibration (used by calibration mode).
+    @Published var rawEV: Double?
     @Published var phoneReading = ""
     @Published var detectedShot: ShotType?
     @Published var detectedReason = ""
@@ -69,6 +71,7 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         let phoneISO = ev < 8 ? 800.0 : 50.0
         let t = ExposureEngine.time(n: 1.8, iso: phoneISO, ev: ev)
         ev100 = ev
+        rawEV = ev
         phoneReading = "Demo · iPhone: f/1.8 · \(Scales.shutterLabel(t)) · ISO \(Int(phoneISO))"
         detectedShot = shot
         detectedReason = "demo scene"
@@ -98,7 +101,6 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     }
 
     func stop() {
-        ReadingLog.shared.flush()
         sessionQueue.async {
             if self.session.isRunning { self.session.stopRunning() }
         }
@@ -169,13 +171,13 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         let now = Date()
         if now.timeIntervalSince(lastPublish) > 0.25 {
             lastPublish = now
-            ReadingLog.shared.record(ev: smoothed, at: now)
             var reading = "iPhone: \(Scales.apertureLabel(n)) · \(Scales.shutterLabel(t)) · ISO \(Int(iso))"
             if abs(calibration) >= 0.05 {
                 reading += String(format: " · cal %+.1f", calibration)
             }
             DispatchQueue.main.async {
                 self.ev100 = smoothed + calibration
+                self.rawEV = smoothed
                 self.phoneReading = reading
             }
         }

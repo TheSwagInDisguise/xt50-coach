@@ -107,6 +107,8 @@ struct SettingsView: View {
     @Binding var lensID: String
     @Binding var aiEnabled: Bool
     @Binding var providerID: String
+    /// Opens calibration mode, which needs the live camera on the main screen.
+    var onCalibrate: (() -> Void)? = nil
     @AppStorage("claudeModel") private var claudeModelID = AIProvider.claude.defaultModel.id
     @AppStorage("geminiModel") private var geminiModelID = AIProvider.gemini.defaultModel.id
     @AppStorage("claudeSpendUSD") private var claudeSpend = 0.0
@@ -133,7 +135,7 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink {
-                        CalibrationView()
+                        CalibrationView(openMode: onCalibrate)
                     } label: {
                         HStack {
                             Label("Match your X-T50", systemImage: "dial.medium")
@@ -142,7 +144,7 @@ struct SettingsView: View {
                         }
                     }
                 } footer: {
-                    Text("Teach the app from photos you've taken on the camera, so its light readings agree with your X-T50.")
+                    Text("Capture a few scenes with the phone, take the same shots on the camera, and the app learns how far its light readings are from your X-T50's.")
                 }
 
                 Section {

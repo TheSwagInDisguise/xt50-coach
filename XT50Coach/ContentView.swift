@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var revealed = false
     @State private var selectedControl: CameraControl?
     @State private var showCoach = false
+    @State private var showCalibration = false
     @State private var modal: Modal?
     @State private var coachModal: Modal?
     @State private var detent: PresentationDetent = .large
@@ -99,8 +100,11 @@ struct ContentView: View {
         .sheet(item: $modal) { modal in
             switch modal {
             case .settings:
-                SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID)
-                    .tint(Color.accentColor)
+                SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID) {
+                    modal = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showCalibration = true }
+                }
+                .tint(Color.accentColor)
             case .manual:
                 NavigationStack { ManualView(showsDoneButton: true) }
             case .lens:
@@ -109,6 +113,9 @@ struct ContentView: View {
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
+        }
+        .fullScreenCover(isPresented: $showCalibration) {
+            CalibrationModeView(camera: camera)
         }
         .sensoryFeedback(.impact, trigger: isLocked)
         .sensoryFeedback(.selection, trigger: flashOn)
@@ -376,6 +383,7 @@ struct ContentView: View {
                 revealed = defaults.bool(forKey: "demoRevealed")
                 if defaults.bool(forKey: "demoSettings") { modal = .settings }
                 if defaults.bool(forKey: "demoManual") { modal = .manual }
+                if defaults.bool(forKey: "demoCalibration") { showCalibration = true }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     scrollTarget = defaults.string(forKey: "demoScroll")
                 }

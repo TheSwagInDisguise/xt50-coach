@@ -3,142 +3,148 @@ import ImageIO
 import PhotosUI
 import SwiftUI
 
-// MARK: - Reading log
+// MARK: - Reference captures
 
-/// The app's raw (uncalibrated) light readings with timestamps, kept on the phone for two weeks,
-/// so photos taken on the X-T50 can later be matched with what the app read at that moment.
-final class ReadingLog: @unchecked Sendable {
-    static let shared = ReadingLog()
+/// Calibration references: the iPhone's raw (uncalibrated) light reading of a scene, a snapshot of it, and when.
+/// Photos taken afterwards on the X-T50 are paired with the latest reference before them.
+@MainActor
+final class CalibrationStore: ObservableObject {
+    static let shared = CalibrationStore()
 
-    struct Sample: Codable {
-        let t: TimeInterval
+    struct Reference: Codable, Identifiable, Equatable {
+        let id: UUID
+        let date: Date
+        /// Raw EV at ISO 100, before any calibration.
         let ev: Double
+        let phone: String
     }
 
-    private let queue = DispatchQueue(label: "reading.log")
-    private var samples: [Sample] = []
-    private var lastRecord: TimeInterval = 0
-    private var lastSave = Date.distantPast
-    private static let keep: TimeInterval = 14 * 86400
+    @Published private(set) var references: [Reference] = []
 
-    private let url: URL = {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    private let dir: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("Calibration", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("readings.json")
+        return dir
     }()
+    private var indexURL: URL { dir.appendingPathComponent("references.json") }
 
     private init() {
-        queue.async { self.load() }
-    }
-
-    /// Called with every published reading; stores at most one sample a second.
-    func record(ev: Double, at date: Date = Date()) {
-        queue.async {
-            let t = date.timeIntervalSince1970
-            guard t - self.lastRecord >= 1 else { return }
-            self.lastRecord = t
-            self.samples.append(Sample(t: t, ev: ev))
-            if date.timeIntervalSince(self.lastSave) > 20 { self.save() }
+        if let data = try? Data(contentsOf: indexURL),
+           let stored = try? JSONDecoder().decode([Reference].self, from: data) {
+            references = stored
         }
     }
 
-    func flush() {
-        queue.async { self.save() }
+    func add(ev: Double, phone: String, jpeg: Data?) {
+        let ref = Reference(id: UUID(), date: Date(), ev: ev, phone: phone)
+        if let jpeg { try? jpeg.write(to: imageURL(ref.id), options: .atomic) }
+        references.append(ref)
+        save()
     }
 
-    /// The app's reading at the moment a photo was taken: the median of the samples in the few seconds
-    /// around the closest one, if any sample is within `window` seconds.
-    func reading(near date: Date, window: TimeInterval = 90) -> (ev: Double, gap: TimeInterval)? {
-        queue.sync {
-            let t = date.timeIntervalSince1970
-            let near = samples.filter { abs($0.t - t) <= window }
-            guard let closest = near.min(by: { abs($0.t - t) < abs($1.t - t) }) else { return nil }
-            let around = near.filter { abs($0.t - closest.t) <= 5 }.map(\.ev).sorted()
-            return (around[around.count / 2], abs(closest.t - t))
-        }
+    func remove(_ ref: Reference) {
+        try? FileManager.default.removeItem(at: imageURL(ref.id))
+        references.removeAll { $0.id == ref.id }
+        save()
     }
 
-    private func load() {
-        guard let data = try? Data(contentsOf: url),
-              let stored = try? JSONDecoder().decode([Sample].self, from: data) else { return }
-        let cutoff = Date().timeIntervalSince1970 - Self.keep
-        samples = stored.filter { $0.t > cutoff } + samples
+    func removeAll() {
+        for ref in references { try? FileManager.default.removeItem(at: imageURL(ref.id)) }
+        references = []
+        save()
     }
+
+    func image(_ ref: Reference) -> UIImage? {
+        UIImage(contentsOfFile: imageURL(ref.id).path)
+    }
+
+    func number(_ ref: Reference) -> Int {
+        (references.firstIndex(of: ref) ?? 0) + 1
+    }
+
+    /// The latest reference captured before a photo, within half an hour.
+    /// A minute of slack allows for the camera's clock being slightly off.
+    func reference(for photoDate: Date) -> Reference? {
+        references
+            .filter { $0.date <= photoDate.addingTimeInterval(60) && photoDate.timeIntervalSince($0.date) <= 1800 }
+            .max { $0.date < $1.date }
+    }
+
+    private func imageURL(_ id: UUID) -> URL { dir.appendingPathComponent("\(id.uuidString).jpg") }
 
     private func save() {
-        let cutoff = Date().timeIntervalSince1970 - Self.keep
-        samples.removeAll { $0.t < cutoff }
-        if let data = try? JSONEncoder().encode(samples) {
-            try? data.write(to: url, options: .atomic)
-        }
-        lastSave = Date()
+        if let data = try? JSONEncoder().encode(references) { try? data.write(to: indexURL, options: .atomic) }
     }
 }
 
 // MARK: - Photo analysis
 
-/// One X-T50 photo compared with the app's reading at the time it was taken.
-struct PhotoMatch: Identifiable {
-    let id = UUID()
+/// What an X-T50 photo says about the scene's brightness.
+struct PhotoReading {
+    let date: Date?
     let title: String
-    let detail: String
-    /// Stops to add to the app's raw reading to agree with the camera; nil if the photo couldn't be used.
-    let offset: Double?
+    let model: String
+    /// Scene EV at ISO 100 that the camera exposed for, or nil if the photo can't be used.
+    let ev: Double?
+    let how: String
+    let thumbnail: UIImage?
 }
 
 enum PhotoCalibrator {
     /// Correct exposure: average linear brightness of a typical scene, as a camera meter aims for.
     private static let target = 0.18
 
-    static func analyse(_ data: Data) -> PhotoMatch {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] else {
-            return skip("Photo", "No shooting details in this file. Photos saved from Fujifilm's XApp keep them.")
+    static func analyse(_ data: Data) -> PhotoReading {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+            return PhotoReading(date: nil, title: "Photo", model: "", ev: nil, how: "Couldn't open this file.", thumbnail: nil)
         }
-        let model = (props[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFModel] as? String ?? "Unknown camera"
+        let thumb = thumbnail(source)
+        func fail(_ title: String, _ model: String, _ why: String, _ date: Date? = nil) -> PhotoReading {
+            PhotoReading(date: date, title: title, model: model, ev: nil, how: why,
+                         thumbnail: thumb.map { UIImage(cgImage: $0) })
+        }
+        guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] else {
+            return fail("Photo", "", "No shooting details in this file. Photos saved from Fujifilm's XApp keep them.")
+        }
+        let model = (props[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFModel] as? String ?? ""
+        let date = captureDate(exif)
         guard let t = (exif[kCGImagePropertyExifExposureTime] as? NSNumber)?.doubleValue, t > 0,
               let n = (exif[kCGImagePropertyExifFNumber] as? NSNumber)?.doubleValue, n > 0,
               let iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber])?.first?.doubleValue, iso > 0 else {
-            return skip(model, "Shutter speed, aperture or ISO is missing from this file.")
+            return fail("Photo", model, "Shutter speed, aperture or ISO is missing from this file.", date)
         }
         let title = "\(Scales.apertureLabel(n)) · \(Scales.shutterLabel(t)) · ISO \(Int(iso))"
         if let flash = (exif[kCGImagePropertyExifFlash] as? NSNumber)?.intValue, flash & 1 == 1 {
-            return skip(title, "The flash fired, so the photo's brightness doesn't show the room's light.")
-        }
-        guard let date = captureDate(exif) else {
-            return skip(title, "No time stamp, so it can't be matched to a reading.")
+            return fail(title, model, "The flash fired, so the photo doesn't show the scene's own light.", date)
         }
 
         // The scene brightness these settings were right for.
         let settingsEV = log2(n * n / t) - log2(iso / 100)
         let program = (exif[kCGImagePropertyExifExposureProgram] as? NSNumber)?.intValue ?? 0
-        let trueEV: Double
-        let how: String
         if program >= 2 {
             // AUTO, P, A or S: the camera's own meter chose the exposure. Undo any exposure compensation.
             let bias = (exif[kCGImagePropertyExifExposureBiasValue] as? NSNumber)?.doubleValue ?? 0
-            trueEV = settingsEV + bias
-            how = "Camera's meter"
-        } else {
-            // Manual: judge from how bright the photo came out.
-            guard let error = brightnessError(source) else {
-                return skip(title, "Couldn't read the photo's pixels.")
-            }
-            trueEV = settingsEV + error
-            how = abs(error) < 0.2 ? "Manual, well exposed" : String(format: "Manual, came out %+.1f stops", error)
+            return PhotoReading(date: date, title: title, model: model, ev: settingsEV + bias,
+                                how: "Camera's meter", thumbnail: thumb.map { UIImage(cgImage: $0) })
         }
-
-        guard let reading = ReadingLog.shared.reading(near: date) else {
-            return skip(title, "No app reading within 90 s of \(date.formatted(date: .abbreviated, time: .shortened)). Keep the app open on the scene while you shoot.")
+        // Manual: judge from how bright the photo came out.
+        guard let thumb, let error = brightnessError(thumb) else {
+            return fail(title, model, "Couldn't read the photo's pixels.", date)
         }
-        let offset = trueEV - reading.ev
-        let detail = "\(how) · camera EV \(String(format: "%.1f", trueEV)) · app EV \(String(format: "%.1f", reading.ev)) · \(Int(reading.gap)) s apart · \(model)"
-        return PhotoMatch(title: title, detail: detail, offset: offset)
+        let how = abs(error) < 0.2 ? "Manual, well exposed" : String(format: "Manual, came out %+.1f stops", error)
+        return PhotoReading(date: date, title: title, model: model, ev: settingsEV + error, how: how,
+                            thumbnail: UIImage(cgImage: thumb))
     }
 
-    private static func skip(_ title: String, _ reason: String) -> PhotoMatch {
-        PhotoMatch(title: title, detail: reason, offset: nil)
+    private static func thumbnail(_ source: CGImageSource) -> CGImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 256,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     private static func captureDate(_ exif: [CFString: Any]) -> Date? {
@@ -146,11 +152,7 @@ enum PhotoCalibrator {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
-        if let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String, let zone = timeZone(offset) {
-            formatter.timeZone = zone
-        } else {
-            formatter.timeZone = .current
-        }
+        formatter.timeZone = (exif[kCGImagePropertyExifOffsetTimeOriginal] as? String).flatMap(timeZone) ?? .current
         return formatter.date(from: text)
     }
 
@@ -163,19 +165,13 @@ enum PhotoCalibrator {
     }
 
     /// Stops the photo is brighter (+) or darker (−) than a correct exposure, from its average linear brightness.
-    private static func brightnessError(_ source: CGImageSource) -> Double? {
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: 256,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-        ]
-        guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
-              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        let w = thumb.width, h = thumb.height
+    private static func brightnessError(_ image: CGImage) -> Double? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let w = image.width, h = image.height
         var pixels = [UInt8](repeating: 0, count: w * h * 4)
         guard let ctx = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-        ctx.draw(thumb, in: CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         var lut = [Double](repeating: 0, count: 256)
         for i in 0..<256 {
             let c = Double(i) / 255
@@ -191,17 +187,188 @@ enum PhotoCalibrator {
     }
 }
 
-// MARK: - Screen
+// MARK: - Calibration mode
 
-/// Settings → Match your X-T50: learn a correction for the app's light readings from photos taken on the camera.
+/// Full-screen mode: capture reference readings with the phone, then take the same shots on the X-T50.
+struct CalibrationModeView: View {
+    @ObservedObject var camera: CameraManager
+    @ObservedObject private var store = CalibrationStore.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var showCompare = false
+    @State private var flashOpacity = 0.0
+    @State private var captureCount = 0
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                viewfinder
+                panel
+            }
+            .ignoresSafeArea(edges: .top)
+            .background(Theme.ground.ignoresSafeArea())
+            .environment(\.colorScheme, .dark)
+            .navigationDestination(isPresented: $showCompare) { CalibrationView() }
+            .sensoryFeedback(.impact, trigger: captureCount)
+        }
+    }
+
+    private var viewfinder: some View {
+        ZStack {
+            if CameraManager.isDemo {
+                DemoSceneView(shot: .everyday)
+            } else {
+                CameraPreview(session: camera.session)
+            }
+            // Centre marker: aim this at the subject.
+            Rectangle().strokeBorder(.white.opacity(0.8), lineWidth: 1.5).frame(width: 64, height: 64)
+            Color.white.opacity(flashOpacity).allowsHitTesting(false)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .overlay(alignment: .top) {
+            HStack {
+                Text("Calibration mode").font(Theme.mono(12, .bold)).textCase(.uppercase)
+                Spacer()
+                Text(camera.ev100 == nil ? "EV –" : String(format: "EV %.1f", camera.rawEV ?? 0))
+                    .font(Theme.mono(12, .bold)).monospacedDigit()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).frame(width: 28, height: 28)
+                }
+                .accessibilityLabel("Close calibration mode")
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .glassEffect(.regular, in: .rect(cornerRadius: 12))
+            .padding(.horizontal, 16)
+            .padding(.top, 58)
+        }
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                instruction(1, "Aim the phone at what you're about to photograph and tap Capture.")
+                instruction(2, "Take that shot on the X-T50 with the auto mode lever at AUTO, whenever you're ready. The framing only needs to be close.")
+                instruction(3, "Repeat in a few kinds of light, then copy the photos over with XApp and tap Compare.")
+            }
+
+            HStack(spacing: 16) {
+                Button(action: capture) {
+                    ZStack {
+                        Circle().fill(Theme.signal).frame(width: 70, height: 70)
+                        Circle().strokeBorder(Theme.ground, lineWidth: 2).frame(width: 63, height: 63)
+                        Text("CAPTURE").font(Theme.mono(10, .bold)).foregroundStyle(Theme.onSignal)
+                    }
+                }
+                .disabled(camera.rawEV == nil)
+                .accessibilityLabel("Capture a reference reading")
+
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            if store.references.isEmpty {
+                                Text("No references yet").font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
+                            }
+                            ForEach(store.references) { ref in
+                                referenceTile(ref).id(ref.id)
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .onChange(of: store.references.count) { _, _ in
+                        if let last = store.references.last { withAnimation { proxy.scrollTo(last.id) } }
+                    }
+                }
+            }
+
+            HStack(spacing: 10) {
+                Button("Compare with X-T50 photos") { showCompare = true }
+                    .buttonStyle(SignalButtonStyle())
+                    .disabled(store.references.isEmpty)
+                if !store.references.isEmpty {
+                    Button("Clear") { store.removeAll() }
+                        .buttonStyle(OutlineButtonStyle())
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .padding(.bottom, 8)
+        .background(Theme.ground)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
+    }
+
+    private func instruction(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(number)").font(Theme.mono(10, .bold)).frame(width: 18, height: 18)
+                .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+            Text(text).font(.footnote).foregroundStyle(Theme.ink)
+        }
+    }
+
+    private func referenceTile(_ ref: CalibrationStore.Reference) -> some View {
+        VStack(spacing: 3) {
+            Group {
+                if let image = store.image(ref) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Theme.paper
+                }
+            }
+            .frame(width: 52, height: 52)
+            .clipped()
+            .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+            .overlay(alignment: .topLeading) {
+                Text(String(format: "%02d", store.number(ref)))
+                    .font(Theme.mono(9, .bold)).foregroundStyle(Theme.onSignal)
+                    .padding(.horizontal, 3).background(Theme.signal)
+            }
+            Text(ref.date.formatted(date: .omitted, time: .shortened)).font(Theme.mono(9)).foregroundStyle(Theme.inkMuted)
+        }
+        .contextMenu {
+            Button("Delete", role: .destructive) { store.remove(ref) }
+        }
+    }
+
+    private func capture() {
+        guard let ev = camera.rawEV else { return }
+        let phone = camera.phoneReading
+        captureCount += 1
+        flashOpacity = 0.7
+        withAnimation(.easeOut(duration: 0.35)) { flashOpacity = 0 }
+        camera.captureJPEG { data in
+            Task { @MainActor in CalibrationStore.shared.add(ev: ev, phone: phone, jpeg: data) }
+        }
+    }
+}
+
+// MARK: - Compare and apply
+
+/// Pairs X-T50 photos with the references, shows them side by side and works out the correction.
 struct CalibrationView: View {
     @AppStorage("meterCalibration") private var calibration = 0.0
     @AppStorage("meterCalibrationPhotos") private var calibrationPhotos = 0
+    @ObservedObject private var store = CalibrationStore.shared
+    /// Shown from Settings: opens calibration mode (which needs the live camera).
+    var openMode: (() -> Void)? = nil
+
+    struct Pair: Identifiable {
+        let id = UUID()
+        let photo: PhotoReading
+        let reference: CalibrationStore.Reference?
+        var include: Bool
+        var offset: Double? {
+            guard let ev = photo.ev, let reference else { return nil }
+            return ev - reference.ev
+        }
+    }
+
     @State private var picked: [PhotosPickerItem] = []
-    @State private var results: [PhotoMatch] = []
+    @State private var pairs: [Pair] = []
     @State private var working = false
 
-    private var offsets: [Double] { results.compactMap(\.offset).sorted() }
+    private var offsets: [Double] { pairs.filter(\.include).compactMap(\.offset).sorted() }
     private var median: Double? { offsets.isEmpty ? nil : offsets[offsets.count / 2] }
     private var spread: Double? {
         guard let median else { return nil }
@@ -226,21 +393,27 @@ struct CalibrationView: View {
                 }
             } footer: {
                 Text(calibration == 0
-                     ? "The app's readings are used as the iPhone measures them."
+                     ? "Light readings are used as the iPhone measures them."
                      : "Every light reading is shifted by \(Self.stops(calibration))\(calibrationPhotos > 0 ? ", learned from \(calibrationPhotos) photos" : ""). Negative means the iPhone was reading brighter than your camera.")
             }
 
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    step(1, "Keep this app open and pointed at the scene while you shoot. It notes its reading every second.")
-                    step(2, "Take the photo on the X-T50. AUTO or A mode works best; manual photos are judged by how bright they came out.")
-                    step(3, "Let Fujifilm's XApp copy the photos to your iPhone (it also keeps the camera's clock in sync).")
-                    step(4, "Choose them here. Five or more photos in different light gives a steadier answer.")
+                if let openMode {
+                    Button {
+                        openMode()
+                    } label: {
+                        Label("Open calibration mode", systemImage: "scope")
+                    }
                 }
-                .padding(.vertical, 4)
+                Text(store.references.isEmpty
+                     ? "No references yet. In calibration mode, capture the scene with the phone, then take the same shot on the X-T50."
+                     : "\(store.references.count) reference\(store.references.count == 1 ? "" : "s") captured. Choose the X-T50 photos you took after them; each is paired with the latest reference before it.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkMuted)
                 PhotosPicker(selection: $picked, maxSelectionCount: 50, matching: .images, preferredItemEncoding: .current) {
                     Label("Choose X-T50 photos", systemImage: "photo.on.rectangle.angled")
                 }
+                .disabled(store.references.isEmpty)
                 if working {
                     HStack(spacing: 10) {
                         ProgressView()
@@ -248,47 +421,35 @@ struct CalibrationView: View {
                     }
                 }
             } header: {
-                Text("Learn from your photos")
+                Text("Compare with your camera")
             }
 
-            if !results.isEmpty {
+            if !pairs.isEmpty {
                 Section("Result") {
                     if let median, let spread {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(summary(median))
-                                .font(Theme.mono(14, .bold))
-                            Text("From \(offsets.count) of \(results.count) photos. " + (offsets.count < 3
-                                 ? "Add a few more photos to be sure."
-                                 : spread < 0.5 ? "The photos agree closely."
-                                 : String(format: "They vary by about ±%.1f stops, so framing or mixed light differed between shots. More photos will steady it.", spread)))
+                            Text(summary(median)).font(Theme.mono(14, .bold))
+                            Text("From \(offsets.count) pair\(offsets.count == 1 ? "" : "s"). " + (offsets.count < 3
+                                 ? "A few more in different light will make it surer."
+                                 : spread < 0.5 ? "They agree closely."
+                                 : String(format: "They vary by about ±%.1f stops; untick any pair that isn't the same scene.", spread)))
                                 .font(.footnote)
                                 .foregroundStyle(Theme.inkMuted)
                         }
-                        Button {
-                            calibration = (median * 3).rounded() / 3
+                        let rounded = (median * 3).rounded() / 3
+                        Button("Use \(Self.stops(rounded))") {
+                            calibration = rounded
                             calibrationPhotos = offsets.count
-                        } label: {
-                            Text("Use \(Self.stops((median * 3).rounded() / 3))")
                         }
                         .buttonStyle(SignalButtonStyle())
                         .listRowInsets(EdgeInsets())
                     } else {
-                        Text("None of these photos could be matched to an app reading. See the notes below.")
-                            .font(.footnote)
+                        Text("No usable pairs yet. See the notes below.").font(.footnote)
                     }
                 }
-                Section("Photos") {
-                    ForEach(results) { match in
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack {
-                                Text(match.title).font(Theme.mono(13, .bold))
-                                Spacer()
-                                Text(match.offset.map { Self.stops($0) } ?? "skipped")
-                                    .font(Theme.mono(12, .bold))
-                                    .foregroundStyle(match.offset == nil ? Theme.inkMuted : Theme.signalText)
-                            }
-                            Text(match.detail).font(.caption).foregroundStyle(Theme.inkMuted)
-                        }
+                Section("Pairs") {
+                    ForEach($pairs) { $pair in
+                        PairRow(pair: $pair, store: store)
                     }
                 }
             }
@@ -299,14 +460,6 @@ struct CalibrationView: View {
         .onChange(of: picked) { _, items in load(items) }
     }
 
-    private func step(_ number: Int, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(number)").font(Theme.mono(11, .bold)).frame(width: 18, height: 18)
-                .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
-            Text(text).font(.footnote)
-        }
-    }
-
     private func summary(_ median: Double) -> String {
         if abs(median) < 0.2 { return "The app already agrees with your camera." }
         return String(format: "The iPhone read %.1f stops %@ than your X-T50.", abs(median), median < 0 ? "brighter" : "darker")
@@ -315,19 +468,15 @@ struct CalibrationView: View {
     private func load(_ items: [PhotosPickerItem]) {
         guard !items.isEmpty else { return }
         working = true
-        results = []
-        ReadingLog.shared.flush()
         Task {
-            var found: [PhotoMatch] = []
+            var found: [Pair] = []
             for item in items {
-                guard let data = try? await item.loadTransferable(type: Data.self) else {
-                    found.append(PhotoMatch(title: "Photo", detail: "Couldn't load this photo.", offset: nil))
-                    continue
-                }
-                let match = await Task.detached(priority: .userInitiated) { PhotoCalibrator.analyse(data) }.value
-                found.append(match)
+                guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+                let photo = await Task.detached(priority: .userInitiated) { PhotoCalibrator.analyse(data) }.value
+                let reference = photo.date.flatMap { store.reference(for: $0) }
+                found.append(Pair(photo: photo, reference: reference, include: photo.ev != nil && reference != nil))
             }
-            results = found
+            pairs = found.sorted { ($0.photo.date ?? .distantPast) < ($1.photo.date ?? .distantPast) }
             working = false
             picked = []
         }
@@ -336,5 +485,57 @@ struct CalibrationView: View {
     static func stops(_ value: Double) -> String {
         if abs(value) < 0.05 { return "±0 stops" }
         return String(format: "%+.1f stops", value).replacingOccurrences(of: "-", with: "−")
+    }
+}
+
+/// Phone reference and X-T50 photo side by side, with the difference and an include switch.
+private struct PairRow: View {
+    @Binding var pair: CalibrationView.Pair
+    let store: CalibrationStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                tile(pair.reference.flatMap { store.image($0) },
+                     label: pair.reference.map { String(format: "REF %02d", store.number($0)) } ?? "NO REF")
+                tile(pair.photo.thumbnail, label: "X-T50")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(pair.photo.title).font(Theme.mono(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    if let offset = pair.offset {
+                        Text(CalibrationView.stops(offset)).font(Theme.mono(14, .bold)).foregroundStyle(Theme.signalText)
+                    }
+                    Text(detail).font(.caption2).foregroundStyle(Theme.inkMuted).lineLimit(4)
+                }
+            }
+            if pair.offset != nil {
+                Toggle("Same scene, use this pair", isOn: $pair.include).font(.footnote)
+            }
+        }
+        .padding(.vertical, 2)
+        .opacity(pair.offset == nil || pair.include ? 1 : 0.55)
+    }
+
+    private var detail: String {
+        guard let ev = pair.photo.ev else { return pair.photo.how }
+        guard let ref = pair.reference else {
+            return "No reference captured in the half hour before this photo."
+        }
+        return "\(pair.photo.how): EV \(String(format: "%.1f", ev)). Phone: EV \(String(format: "%.1f", ref.ev)), \(ref.date.formatted(date: .omitted, time: .shortened))."
+    }
+
+    private func tile(_ image: UIImage?, label: String) -> some View {
+        VStack(spacing: 2) {
+            Group {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Theme.paper
+                }
+            }
+            .frame(width: 64, height: 64)
+            .clipped()
+            .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+            Text(label).font(Theme.mono(9, .bold)).foregroundStyle(Theme.inkMuted)
+        }
     }
 }
