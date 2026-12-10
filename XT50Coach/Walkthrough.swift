@@ -31,10 +31,13 @@ struct WalkthroughView: View {
                 .tag(0)
                 card(title: "The panel is the camera",
                      text: "Point the phone at your subject. The orange readout is what to set; the aperture ring, ISO and shutter speed dial below are turned to those values, just like the controls on top of the camera.") {
-                    HStack(alignment: .bottom, spacing: 8) {
-                        DialView(dial: .iso, position: DialFace.iso.position(iso: 400), diameter: 110,
-                                 caption: "ISO · Q MENU", note: "400")
-                        DialView(dial: .shutter, position: 6, diameter: 140, caption: "SHUTTER DIAL", note: "1/125")
+                    VStack(spacing: 16) {
+                        HStack(alignment: .bottom, spacing: 8) {
+                            DialView(dial: .iso, position: DialFace.iso.position(iso: 400), diameter: 110,
+                                     caption: "ISO · Q MENU", note: "400")
+                            DialView(dial: .shutter, position: 6, diameter: 140, caption: "SHUTTER DIAL", note: "1/125")
+                        }
+                        ApertureStrip(aperture: 5.6, widest: 2.8, hasRing: true)
                     }
                 }
                 .tag(1)
