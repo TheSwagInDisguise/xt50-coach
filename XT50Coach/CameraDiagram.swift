@@ -80,8 +80,12 @@ struct CameraDiagram: View {
         Self.parts.first { $0.control != nil && $0.control == highlight }?.name
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var legend: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+        // One column at accessibility text sizes, where two would truncate the names.
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading),
+                                 count: typeSize.isAccessibilitySize ? 1 : 2),
                   spacing: 6) {
             ForEach(Self.parts, id: \.number) { part in
                 let on = part.control != nil && part.control == highlight

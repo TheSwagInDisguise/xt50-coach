@@ -408,6 +408,7 @@ struct ContentView: View {
         let current = selectedControl ?? p.steps.first?.control
 
         ReadoutHeader(rec: p.rec, hidden: practiceMode && !revealed, fromAI: p.aiActive)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
 
         if practiceMode {
             QuizView(answer: p.baseline, lens: zoomedLens, revealed: $revealed).id("results")
