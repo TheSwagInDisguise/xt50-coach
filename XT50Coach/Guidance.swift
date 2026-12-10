@@ -236,3 +236,51 @@ enum Guidance {
         return steps
     }
 }
+
+// MARK: - Bracketing
+
+/// One frame of a manual exposure bracket.
+struct BracketFrame: Equatable {
+    /// Stops brighter (+) or darker (−) than the suggestion.
+    let offset: Double
+    let shutter: Double
+    let iso: Int
+}
+
+/// Manual bracketing for scenes with more contrast than one exposure can hold: the suggestion, then darker and
+/// brighter frames made with the shutter speed only, so depth of field stays the same. Where the shutter runs out
+/// (1/4000 s or 30 s) the ISO takes up the rest.
+enum Bracketing {
+    /// Spread between the darkest and brightest parts of the phone's frame (in stops) above which one exposure
+    /// usually loses either the highlights or the shadows.
+    static let highContrast = 8.0
+
+    static func isHighContrast(_ stops: Double?) -> Bool { (stops ?? 0) >= highContrast }
+
+    static func frames(for r: Recommendation, step: Double = 2) -> [BracketFrame] {
+        [0, -step, step].map { offset in
+            let wanted = r.shutter * pow(2, offset)
+            var t = min(max(wanted, ExposureEngine.fastest), ExposureEngine.longest)
+            var s = Double(r.iso) * wanted / t
+            s = min(max(s, ExposureEngine.baseISO), ExposureEngine.maxISO)
+            t = Double(r.iso) * wanted / s
+            t = min(max(t, ExposureEngine.fastest), ExposureEngine.longest)
+            return BracketFrame(offset: offset, shutter: Scales.nearest(t, in: Scales.shutters), iso: Scales.nearestISO(s))
+        }
+    }
+
+    /// The bracket as a step: only for plans the camera's meter applies to (not flash, not stars).
+    static func step(for r: Recommendation) -> ControlStep? {
+        guard r.flash == nil, !r.ignoresMeter else { return nil }
+        let f = frames(for: r)
+        func describe(_ frame: BracketFrame) -> String {
+            frame.iso == r.iso ? Scales.shutterLabel(frame.shutter)
+                               : "\(Scales.shutterLabel(frame.shutter)) at ISO \(frame.iso)"
+        }
+        return ControlStep(
+            control: .shutterDial,
+            title: "Bracket: \(describe(f[0])), \(describe(f[1])), \(describe(f[2]))",
+            detail: "High contrast: one exposure can't hold both the bright sky and the dark shadows. Take the shot as set, then one 2 stops darker for the highlights (\(describe(f[1]))) and one 2 stops brighter for the shadows (\(describe(f[2]))), changing only the shutter speed with the dial and the rear command dial. Keep the camera still, ideally on a tripod; pick the best frame later, or merge them in editing software.",
+            link: .shootingMode)
+    }
+}

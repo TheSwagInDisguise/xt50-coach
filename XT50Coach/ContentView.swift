@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var lockedShot: ShotType?
     /// The held reading was spot-metered.
     @State private var lockedSpot = false
+    @State private var lockedContrast: Double?
     @State private var flashOn = false
     @State private var practiceMode = false
     @State private var revealed = false
@@ -48,6 +49,7 @@ struct ContentView: View {
     private var shot: ShotType { manualShot ?? autoShot }
     private var isLocked: Bool { lockedEV != nil }
     private var spotMetered: Bool { isLocked ? lockedSpot : camera.spot != nil }
+    private var highContrast: Bool { Bracketing.isHighContrast(isLocked ? lockedContrast : camera.contrast) }
     private var aiModel: AIModel {
         let provider = AIProvider(rawValue: providerID) ?? .claude
         return AIModel.find(provider == .claude ? claudeModelID : geminiModelID, provider: provider)
@@ -87,8 +89,11 @@ struct ContentView: View {
         let aiActive = !practiceMode && !flashOn && ai.useAdvice && ai.advice != nil
         let rec = aiActive ? ai.advice!.recommendation(lens: lens) : baseline
         let stepShot = aiActive ? (ai.advice!.shot ?? shot) : shot
-        return Plan(baseline: baseline, rec: rec, aiActive: aiActive,
-                    steps: Guidance.steps(for: rec, shot: stepShot, lens: lens))
+        var steps = Guidance.steps(for: rec, shot: stepShot, lens: lens)
+        if highContrast, let bracket = Bracketing.step(for: rec) {
+            steps.insert(bracket, at: max(steps.count - 1, 0))
+        }
+        return Plan(baseline: baseline, rec: rec, aiActive: aiActive, steps: steps)
     }
 
     var body: some View {
@@ -260,8 +265,9 @@ struct ContentView: View {
                     .textCase(.uppercase)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(isLocked ? (lockedSpot ? "SPOT READING HELD" : "READING HELD")
-                     : (camera.spot != nil ? "SPOT · " : "") + camera.phoneReading)
+                Text((highContrast && !flashOn ? "HIGH CONTRAST · BRACKET · " : "")
+                     + (isLocked ? (lockedSpot ? "SPOT READING HELD" : "READING HELD")
+                        : (camera.spot != nil ? "SPOT · " : "") + camera.phoneReading))
                     .font(Theme.mono(10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -352,9 +358,11 @@ struct ContentView: View {
             lockedEV = nil
             lockedShot = nil
             lockedSpot = false
+            lockedContrast = nil
         } else {
             lockedEV = camera.ev100
             lockedShot = camera.detectedShot
+            lockedContrast = camera.contrast
             // Hold keeps the spot reading and puts the meter back on the whole frame.
             lockedSpot = camera.spot != nil
             camera.clearSpot()
@@ -395,7 +403,11 @@ struct ContentView: View {
             }
             .scrollIndicators(.hidden)
             .onChange(of: scrollTarget) { _, target in
-                guard let target else { return }
+                guard var target else { return }
+                // Screenshots: "bracket" scrolls to the bracketing step, whose title depends on the settings.
+                if target == "bracket", let ev, let id = plan(ev: ev).steps.first(where: { $0.title.hasPrefix("Bracket") })?.id {
+                    target = id
+                }
                 withAnimation { proxy.scrollTo(target, anchor: .top) }
             }
         }

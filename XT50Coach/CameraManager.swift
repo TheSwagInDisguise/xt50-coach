@@ -20,6 +20,8 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     @Published var permissionDenied = false
     /// Where the user tapped to meter, as a fraction of the viewfinder (0…1); nil = whole-frame metering.
     @Published private(set) var spot: CGPoint?
+    /// Spread between the dark and bright parts of the frame, in stops (2nd to 98th percentile of brightness).
+    @Published var contrast: Double?
     /// Set by the viewfinder so taps can be converted to the camera's coordinates.
     weak var previewLayer: AVCaptureVideoPreviewLayer?
 
@@ -82,6 +84,7 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         detectedShot = shot
         detectedReason = "demo scene"
         observation = SceneObservation.demo(for: shot, ev: ev)
+        contrast = defaults.string(forKey: "demoContrast").flatMap { Double($0) } ?? 6
     }
 
     // MARK: Tap to meter
@@ -118,6 +121,62 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             cam.exposureMode = .continuousAutoExposure
             cam.unlockForConfiguration()
         } catch {}
+    }
+
+    /// Brightness spread of a frame in stops: the 98th against the 2nd percentile of luma, converted to linear
+    /// light (gamma ≈ 2.2). The darkest values are floored at 4/255, so the answer tops out around 13 stops.
+    static func contrastStops(_ pixels: CVPixelBuffer) -> Double? {
+        CVPixelBufferLockBaseAddress(pixels, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
+        let format = CVPixelBufferGetPixelFormatType(pixels)
+        var histogram = [Int](repeating: 0, count: 256)
+        var samples = 0
+        let videoRange = format == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        if CVPixelBufferIsPlanar(pixels) {
+            guard let base = CVPixelBufferGetBaseAddressOfPlane(pixels, 0) else { return nil }
+            let w = CVPixelBufferGetWidthOfPlane(pixels, 0), h = CVPixelBufferGetHeightOfPlane(pixels, 0)
+            let row = CVPixelBufferGetBytesPerRowOfPlane(pixels, 0)
+            let bytes = base.assumingMemoryBound(to: UInt8.self)
+            for y in stride(from: 0, to: h, by: 8) {
+                for x in stride(from: 0, to: w, by: 8) {
+                    var v = Int(bytes[y * row + x])
+                    if videoRange { v = min(255, max(0, (v - 16) * 255 / 219)) }
+                    histogram[v] += 1
+                    samples += 1
+                }
+            }
+        } else if format == kCVPixelFormatType_32BGRA {
+            guard let base = CVPixelBufferGetBaseAddress(pixels) else { return nil }
+            let w = CVPixelBufferGetWidth(pixels), h = CVPixelBufferGetHeight(pixels)
+            let row = CVPixelBufferGetBytesPerRow(pixels)
+            let bytes = base.assumingMemoryBound(to: UInt8.self)
+            for y in stride(from: 0, to: h, by: 8) {
+                for x in stride(from: 0, to: w, by: 8) {
+                    let p = y * row + x * 4
+                    let v = (722 * Int(bytes[p]) + 7152 * Int(bytes[p + 1]) + 2126 * Int(bytes[p + 2])) / 10000
+                    histogram[v] += 1
+                    samples += 1
+                }
+            }
+        } else {
+            return nil
+        }
+        return contrastStops(histogram: histogram, samples: samples)
+    }
+
+    static func contrastStops(histogram: [Int], samples: Int) -> Double? {
+        guard samples > 0 else { return nil }
+        func percentile(_ fraction: Double) -> Int {
+            let target = Int(Double(samples) * fraction)
+            var running = 0
+            for (value, count) in histogram.enumerated() {
+                running += count
+                if running > target { return value }
+            }
+            return histogram.count - 1
+        }
+        func linear(_ v: Int) -> Double { pow(Double(max(v, 4)) / 255, 2.2) }
+        return log2(linear(percentile(0.98)) / linear(percentile(0.02)))
     }
 
     /// Grabs the next camera frame as a downscaled JPEG (long side 1024px keeps Claude's image tokens low).
@@ -235,6 +294,7 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         let faceRequest = VNDetectFaceRectanglesRequest()
         let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .right, options: [:])
         try? handler.perform([classifyRequest, faceRequest])
+        let contrast = Self.contrastStops(pixels)
 
         let faces = faceRequest.results ?? []
         let bigFace = faces.contains { $0.boundingBox.width * $0.boundingBox.height > 0.02 }
@@ -253,6 +313,7 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             self.detectedShot = stable.shot
             self.detectedReason = stable.reason
             self.observation = observation
+            self.contrast = contrast
         }
     }
 }
