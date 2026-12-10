@@ -143,3 +143,37 @@ final class GuidanceTests: XCTestCase {
         XCTAssertTrue(titles(steps).contains("Self-timer → 2 seconds"))
     }
 }
+
+final class FocusStepTests: XCTestCase {
+    func steps(_ shot: ShotType) -> [ControlStep] {
+        let kit = lens("xf1650")
+        return Guidance.steps(for: ExposureEngine.recommend(ev: 10, shot: shot, lens: kit), shot: shot, lens: kit)
+    }
+
+    func testActionUsesContinuousFocus() {
+        XCTAssertTrue(steps(.action).contains { $0.title == "Focus mode selector → C" })
+        XCTAssertFalse(steps(.action).contains { $0.title == "Focus mode selector → S" })
+    }
+
+    func testPortraitUsesFaceDetection() {
+        let s = steps(.portrait)
+        XCTAssertTrue(s.contains { $0.title == "Face/eye detection → on" })
+        XCTAssertTrue(s.contains { $0.title == "Focus mode selector → S" })
+    }
+
+    func testStillSubjectsUseSingleFocus() {
+        for shot in [ShotType.landscape, .everyday, .lowLight, .night] {
+            XCTAssertTrue(steps(shot).contains { $0.title == "Focus mode selector → S" }, "\(shot)")
+        }
+    }
+
+    func testAstroOnlyManualFocus() {
+        let s = steps(.astro).filter { $0.control == .focusSelector }
+        XCTAssertEqual(s.map(\.title), ["Focus mode selector → M"])
+    }
+
+    func testFocusComesAfterExposureSettings() {
+        let controls = steps(.action).map(\.control)
+        XCTAssertLessThan(controls.firstIndex(of: .shutterDial)!, controls.firstIndex(of: .focusSelector)!)
+    }
+}

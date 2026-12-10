@@ -24,6 +24,41 @@ enum Guidance {
         return Scales.nearest(r.shutter, in: Scales.dialShutters)
     }
 
+    /// How to focus for each kind of shot. Astro sets M earlier, with the manual-focus steps.
+    /// Only controls the app has checked against the manual: the focus mode selector (S/C/M) and
+    /// FACE/EYE DETECTION in the Q menu. AF mode and drive settings are left out (see DECISIONS.md).
+    static func focusSteps(for shot: ShotType) -> [ControlStep] {
+        switch shot {
+        case .action:
+            return [ControlStep(
+                control: .focusSelector,
+                title: "Focus mode selector → C",
+                detail: "Front of the camera, beside the lens. In C the camera keeps refocusing while you half-press the shutter button, so a moving subject stays sharp: half-press, follow it, then press fully.",
+                link: .autofocus)]
+        case .portrait:
+            return [
+                ControlStep(
+                    control: .focusSelector,
+                    title: "Focus mode selector → S",
+                    detail: "Front of the camera, beside the lens. S locks focus while you half-press the shutter button; a person standing still doesn't need more.",
+                    link: .autofocus),
+                ControlStep(
+                    control: .qButton,
+                    title: "Face/eye detection → on",
+                    detail: "Press Q, highlight FACE/EYE DETECTION and turn it on, so the camera finds the face and focuses on the eye. With it on, the camera also meters for the face.",
+                    link: .autofocus),
+            ]
+        case .landscape, .everyday, .lowLight, .night:
+            return [ControlStep(
+                control: .focusSelector,
+                title: "Focus mode selector → S",
+                detail: "Front of the camera, beside the lens. S focuses once and locks while you half-press the shutter button: right for subjects that stay put.",
+                link: .autofocus)]
+        case .astro:
+            return []
+        }
+    }
+
     static func steps(for r: Recommendation, shot: ShotType, lens: Lens) -> [ControlStep] {
         var steps: [ControlStep] = []
         let longExposure = r.shutter > 1.01
@@ -156,6 +191,8 @@ enum Guidance {
                 detail: "Q → PHOTOMETRY → \(metering.uppercased()). The X-T50 only uses this when FACE/EYE DETECTION and SUBJECT DETECTION are off (both are in the Q menu too).",
                 link: .metering))
         }
+
+        steps.append(contentsOf: focusSteps(for: shot))
 
         if tripod || longExposure {
             steps.append(ControlStep(
