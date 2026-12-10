@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.22.0 | What's moving? Action shots set the shutter by subject: walking 1/250, kids and pets 1/500, sport 1/1000, fast 1/2000 |
 | 0.21.0 | ND filter helper for landscapes: shutter times with 3, 6 and 10-stop filters and the look each gives |
 | 0.20.0 | Equivalent exposures: the other aperture/shutter pairs for the same light at that ISO, with what each trades |
 | 0.19.0 | Depth of field card: sharp zone at a chosen subject distance on a distance scale; hyperfocal tip for landscapes; zoom-in hint for deep portrait zones |
@@ -29,7 +30,7 @@
 
 ## In progress
 
-- 0.22.0 What's moving? Action shutter speed by subject (walking, kids and pets, sport, fast).
+- 0.23.0 Read the light: a drill for judging light levels without a meter.
 
 ## Next
 
