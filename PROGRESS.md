@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.21.0 | ND filter helper for landscapes: shutter times with 3, 6 and 10-stop filters and the look each gives |
 | 0.20.0 | Equivalent exposures: the other aperture/shutter pairs for the same light at that ISO, with what each trades |
 | 0.19.0 | Depth of field card: sharp zone at a chosen subject distance on a distance scale; hyperfocal tip for landscapes; zoom-in hint for deep portrait zones |
 | 0.18.1 | Fix: indoor practice scenes (café, window portrait) get an indoor illustration instead of the outdoor ones; README screenshots for the journal, bracketing and practice scenes |
@@ -28,7 +29,7 @@
 
 ## In progress
 
-- 0.21.0 ND filter helper for landscapes.
+- 0.22.0 What's moving? Action shutter speed by subject (walking, kids and pets, sport, fast).
 
 ## Next
 
