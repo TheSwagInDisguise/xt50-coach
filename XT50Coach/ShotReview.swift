@@ -228,8 +228,10 @@ private struct ReviewSections: View {
                 }
             }
             ErrorScale(error: review.error)
+                .listRowSeparator(.hidden)
             Histogram(bins: review.histogram)
                 .frame(height: 64)
+                .listRowSeparator(.hidden)
             HStack {
                 Text(String(format: "Clipped highlights %.0f%%", review.highlights * 100))
                 Spacer()
@@ -237,6 +239,7 @@ private struct ReviewSections: View {
             }
             .font(Theme.mono(10))
             .foregroundStyle(Theme.inkMuted)
+            .listRowSeparator(.hidden)
         } header: {
             Text("Exposure")
         }
@@ -250,6 +253,7 @@ private struct ReviewSections: View {
                 let c = review.correction
                 HStack(spacing: 0) {
                     cell(Scales.apertureLabel(review.n), "Aperture", changed: false)
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     cell(Scales.shutterLabel(c.shutter), "Shutter", changed: abs(log2(c.shutter / review.t)) > 0.1)
                     cell("\(c.iso)", "ISO", changed: abs(log2(Double(c.iso) / review.iso)) > 0.1)
                 }
