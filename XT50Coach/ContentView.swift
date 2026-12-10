@@ -412,6 +412,7 @@ struct ContentView: View {
                 if target == "bracket", let ev, let id = plan(ev: ev).steps.first(where: { $0.title.hasPrefix("Bracket") })?.id {
                     target = id
                 }
+                if target == "dof" { target = "dof-\(shot.rawValue)" }
                 withAnimation { proxy.scrollTo(target, anchor: .top) }
             }
         }
@@ -459,6 +460,11 @@ struct ContentView: View {
 
             if !practiceMode {
                 RecommendationCard(rec: p.rec, aiName: p.aiActive ? aiName : nil).id("why")
+            }
+
+            if shot != .astro {
+                DepthOfFieldCard(focal: zoomedLens.focal, aperture: p.rec.aperture, shot: shot)
+                    .id("dof-\(shot.rawValue)")
             }
         }
 

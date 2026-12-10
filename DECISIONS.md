@@ -2,6 +2,21 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.19.0 — Depth of field and hyperfocal distance (own choice)
+
+- **Why this one**: the backlog's remaining items (white balance, drive/AF steps) need the owner's manual, which
+  can't be reached. Depth of field is the main reason the app picks an aperture (f/2.8 for a portrait, f/8 for a
+  landscape) but it never shows what that choice does. Showing how much of the scene is sharp, and where to focus
+  for a landscape, teaches manual shooting and needs only optics, not camera menu facts.
+- **Maths**: thin-lens formulas with the hyperfocal distance H = f²/(N·c) + f, near = s(H−f)/(H+s−2f),
+  far = s(H−f)/(H−s) (infinite when s ≥ H). Circle of confusion c = 0.02 mm, the common value for APS-C
+  (0.03 mm full frame ÷ 1.5 crop). Uses the focal length at the current zoom and the suggested aperture.
+- **Shown as a card in the coach sheet**, with a subject-distance picker (default per shot type: 2 m portrait,
+  5 m action, 3 m otherwise). For Landscape it adds the hyperfocal tip: focus about H away and everything from H/2
+  to infinity is sharp. Not shown for Astro (focus at infinity) or when the readout is hidden in practice mode.
+- **Alternative considered**: a separate DoF calculator screen. Rejected: next to the suggestion it explains the
+  choice; a separate tool would be one more place to look.
+
 ## 0.18.0 — Practice without the camera
 
 - **Ten fixed scenes** covering every shot type, each with an illustration (the demo scene artwork), a sentence of

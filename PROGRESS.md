@@ -26,7 +26,7 @@
 
 ## In progress
 
-- Nothing queued beyond the releases above.
+- 0.19.0 Depth of field card: near/far sharp limits at a chosen subject distance; hyperfocal tip for landscapes.
 
 ## Next
 
