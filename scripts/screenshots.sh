@@ -57,6 +57,7 @@ shot 28-practice-result -demoShot everyday -demoEV 12 -demoDrill YES -demoDrillS
 shot 29-depth-of-field  -demoShot landscape -demoEV 14 -demoDetent large -demoScroll dof
 shot 30-depth-portrait  -demoShot portrait -demoManualShot portrait -demoEV 12 -demoDetent large -demoScroll dof
 shot 31-equivalents     -demoShot landscape -demoEV 14 -demoDetent large -demoScroll equivalents
+shot 32-nd-filter       -demoShot landscape -demoEV 14 -demoDetent large -demoScroll nd
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium

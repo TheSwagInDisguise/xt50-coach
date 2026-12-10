@@ -28,7 +28,7 @@
 
 ## In progress
 
-- Nothing queued.
+- 0.21.0 ND filter helper for landscapes.
 
 ## Next
 

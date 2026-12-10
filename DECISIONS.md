@@ -2,6 +2,17 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.21.0 — ND filter helper for landscapes (own choice)
+
+- **Why**: long exposures of water and clouds are one of the main reasons landscape photographers go fully manual,
+  and the arithmetic (each ND stop doubles the time) is easy to get wrong in the field. Pure maths; no camera facts
+  are needed beyond the 30 s longest timed speed the app already uses.
+- Shows the suggested shutter with 3, 6 and 10-stop filters (the common strengths), at the same aperture and ISO,
+  each with a short note on the look. Times past 30 s are shown in orange with plain advice (time it yourself, or
+  close down / use a weaker filter). The app doesn't explain the camera's Bulb/Time operation because those steps
+  couldn't be checked against the manual.
+- Landscape only (not with flash): that's where ND filters are used; Night already runs long on a tripod.
+
 ## 0.20.0 — Equivalent exposures (own choice)
 
 - **Why**: the app gives one answer, but manual shooting is about trading aperture against shutter speed for the

@@ -470,6 +470,10 @@ struct ContentView: View {
             if shot != .astro && p.rec.flash == nil && !p.rec.ignoresMeter {
                 EquivalentExposuresCard(rec: p.rec, lens: zoomedLens, shot: shot).id("equivalents")
             }
+
+            if shot == .landscape && p.rec.flash == nil {
+                NDFilterCard(shutter: p.rec.shutter, aperture: p.rec.aperture, iso: p.rec.iso).id("nd")
+            }
         }
 
         if let flash = p.rec.flash, !practiceMode || revealed {
