@@ -7,6 +7,8 @@ struct ContentView: View {
     @StateObject private var ai = AIAssistant()
     @AppStorage("lensID") private var lensID = Lens.all[0].id
     @AppStorage("lensConfirmed") private var lensConfirmed = false
+    /// Last zoom position per lens, as "lensID=focal;…".
+    @AppStorage("zoomPositions") private var zoomPositions = ""
     // Key name predates Gemini support; it now enables Ask AI for either provider.
     @AppStorage("claudeEnabled") private var aiEnabled = false
     @AppStorage("aiProvider") private var providerID = AIProvider.claude.rawValue
@@ -30,6 +32,13 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var phase
 
     private var lens: Lens { Lens.all.first { $0.id == lensID } ?? Lens.all[0] }
+    /// The lens at its current zoom position: drives the hand-holding limit, star trails and widest aperture.
+    private var zoomedLens: Lens { lens.at(focal.wrappedValue) }
+    private var focal: Binding<Double> {
+        Binding(
+            get: { ZoomMemory.focal(for: lens, in: zoomPositions) },
+            set: { zoomPositions = ZoomMemory.storing($0, for: lens, in: zoomPositions) })
+    }
     private var ev: Double? { lockedEV ?? camera.ev100 }
     private var autoShot: ShotType { lockedShot ?? camera.detectedShot ?? .everyday }
     private var shot: ShotType { manualShot ?? autoShot }
@@ -61,8 +70,8 @@ struct ContentView: View {
     }
 
     private func plan(ev: Double) -> Plan {
-        var baseline = flashOn ? ExposureEngine.recommendFlash(ev: ev, shot: shot, lens: lens)
-                               : ExposureEngine.recommend(ev: ev, shot: shot, lens: lens)
+        var baseline = flashOn ? ExposureEngine.recommendFlash(ev: ev, shot: shot, lens: zoomedLens)
+                               : ExposureEngine.recommend(ev: ev, shot: shot, lens: zoomedLens)
         // A spot reading only matches the X-T50's meter if the camera spot-meters too.
         if spotMetered && !flashOn && !baseline.ignoresMeter && baseline.metering == nil {
             baseline.metering = "Spot"
@@ -220,6 +229,7 @@ struct ContentView: View {
         VStack(spacing: 14) {
             Capsule().fill(Theme.hairline).frame(width: 36, height: 4)
             MeterPanel(rec: current?.rec, hidden: practiceMode && !revealed, ev: ev, lens: lens, lensID: $lensID,
+                       focal: focal,
                        modeTitle: flashOn ? "⚡ \(current?.rec.flash?.role.rawValue ?? "Flash")" : shot.title,
                        fromAI: current?.aiActive == true) { control in
                 openCoach(control)
@@ -326,7 +336,7 @@ struct ContentView: View {
         ReadoutHeader(rec: p.rec, hidden: practiceMode && !revealed, fromAI: p.aiActive)
 
         if practiceMode {
-            QuizView(answer: p.baseline, lens: lens, revealed: $revealed).id("results")
+            QuizView(answer: p.baseline, lens: zoomedLens, revealed: $revealed).id("results")
         }
 
         if !practiceMode || revealed {
@@ -341,7 +351,8 @@ struct ContentView: View {
                     }
                 }
                 .specHeading()
-                Text(lens.name).font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
+                Text(lens.isZoom ? "\(lens.name) · at \(Int(focal.wrappedValue))mm" : lens.name)
+                    .font(Theme.mono(11)).foregroundStyle(Theme.inkMuted)
                 CameraDiagram(highlight: current)
                 VStack(spacing: 0) {
                     ForEach(Array(p.steps.enumerated()), id: \.element.id) { index, step in
@@ -400,6 +411,7 @@ struct ContentView: View {
         let defaults = UserDefaults.standard
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             if let id = defaults.string(forKey: "demoLens"), Lens.all.contains(where: { $0.id == id }) { lensID = id }
+            if let zoom = defaults.string(forKey: "demoZoom"), let f = Double(zoom) { focal.wrappedValue = f }
             practiceMode = defaults.bool(forKey: "demoPractice")
             flashOn = defaults.bool(forKey: "demoFlash")
             if let spot = defaults.string(forKey: "demoSpot") {

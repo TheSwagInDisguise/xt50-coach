@@ -58,10 +58,46 @@ struct Lens: Identifiable, Hashable {
     let hasRing: Bool
     /// Widest aperture at the long end of a zoom (same as `widest` for primes).
     var widestTele: Double? = nil
+    /// Set on a zoom fixed at one focal length (see `at(_:)`): the zoom's full range.
+    var zoomRange: ClosedRange<Double>? = nil
 
     var isZoom: Bool { shortest < focal }
     /// Name without the aperture and feature codes, e.g. "XC 15-45mm".
     var shortName: String { name.components(separatedBy: "mm").first.map { $0 + "mm" } ?? name }
+
+    /// Widest aperture at a focal length: interpolated between the wide and tele ends on a log scale
+    /// (zoom apertures close gradually) and rounded to the next ⅓ stop.
+    func widest(at focal: Double) -> Double {
+        guard isZoom, let tele = widestTele, tele > widest else { return widest }
+        let f = min(max(focal, shortest), self.focal)
+        if f >= self.focal - 0.5 { return tele }
+        let fraction = log(f / shortest) / log(self.focal / shortest)
+        let n = widest * pow(tele / widest, fraction)
+        // Round towards the narrower value, so the app never asks for an aperture the lens can't open to.
+        return Scales.apertures.first { $0 >= n * 0.985 && $0 >= widest - 0.01 }.map { min($0, tele) } ?? tele
+    }
+
+    /// Apertures the camera can set with this lens: wide open (even an in-between value like f/4.8),
+    /// then the ⅓-stop scale.
+    var settableApertures: [Double] {
+        [widest] + Scales.apertures.filter { $0 > widest + 0.01 }
+    }
+
+    /// This lens zoomed to one focal length: the hand-holding rule, star-trail limit and widest aperture all
+    /// follow that focal length. Primes are returned unchanged.
+    func at(_ focal: Double) -> Lens {
+        guard isZoom else { return self }
+        let f = min(max(focal, shortest), self.focal)
+        return Lens(id: id, name: name, widest: widest(at: f), focal: f, shortest: f, hasRing: hasRing,
+                    widestTele: nil, zoomRange: shortest...self.focal)
+    }
+
+    /// Focal lengths offered for a zoom: both ends plus common marks in between.
+    var focalStops: [Double] {
+        guard isZoom else { return [focal] }
+        let marks: [Double] = [18, 23, 27, 35, 50, 70, 100, 135, 200]
+        return [shortest] + marks.filter { $0 > shortest + 1 && $0 < focal - 1 } + [focal]
+    }
 
     static let all: [Lens] = [
         Lens(id: "xf1650", name: "XF 16-50mm f/2.8-4.8 R LM WR (kit)", widest: 2.8, focal: 50, shortest: 16, hasRing: true, widestTele: 4.8),
@@ -208,8 +244,7 @@ enum ExposureEngine {
         }
 
         // Snap to values the camera can actually set.
-        let validApertures = Scales.apertures.filter { $0 >= lens.widest - 0.01 }
-        let snappedN = Scales.nearest(n, in: validApertures)
+        let snappedN = Scales.nearest(n, in: lens.settableApertures)
         let snappedT = Scales.nearest(t, in: Scales.shutters)
         let snappedS = Scales.nearestISO(s)
 
@@ -341,7 +376,7 @@ enum ExposureEngine {
         let focal = lens.shortest
         // The classic "500 rule" leaves visible trails on a 40MP sensor; 300 ÷ equivalent focal length is safer.
         let trailLimit = min(25, 300 / (focal * 1.5))
-        let n = Scales.nearest(lens.widest, in: Scales.apertures.filter { $0 >= lens.widest - 0.01 })
+        let n = lens.widest
         var t = Scales.shutters.first { $0 <= trailLimit * 1.05 } ?? 1
         let skyEV = max(ev, darkSkyEV)
         var s = iso(n: n, t: t, ev: skyEV)
@@ -362,6 +397,8 @@ enum ExposureEngine {
         }
         if lens.isZoom {
             warnings.append("Zoom out to \(Int(focal))mm: wider means more sky, more light and less star trailing.")
+        } else if let range = lens.zoomRange, focal > range.lowerBound + 0.5 {
+            warnings.append("Zoom out to \(Int(range.lowerBound))mm: wider means more sky, more light and less star trailing.")
         }
         if focal >= 50 {
             warnings.append("At \(Int(focal))mm stars trail after only \(Scales.shutterLabel(t)). A wide lens (16–23mm) is much easier for night skies.")
@@ -449,7 +486,7 @@ enum ExposureEngine {
             t = min(slowest, max(flashSync, time(n: n, iso: s, ev: ev) / 2))
         }
 
-        let snappedN = Scales.nearest(n, in: Scales.apertures.filter { $0 >= lens.widest - 0.01 })
+        let snappedN = Scales.nearest(n, in: lens.settableApertures)
         let snappedT = Scales.nearest(max(t, flashSync), in: Scales.shutters.filter { $0 >= flashSync * 0.99 })
         let snappedS = Scales.nearestISO(s)
         let reach = flashReach(aperture: snappedN, iso: snappedS)
@@ -502,5 +539,34 @@ enum ExposureEngine {
     /// Brightness difference in stops between two settings (positive = `a` is brighter).
     static func stops(_ a: (n: Double, t: Double, iso: Double), vs b: (n: Double, t: Double, iso: Double)) -> Double {
         log2(a.t / b.t) + log2(a.iso / b.iso) - 2 * log2(a.n / b.n)
+    }
+}
+
+/// Remembers the zoom position per lens in one string ("lensID=focal;…"), so it fits in @AppStorage.
+enum ZoomMemory {
+    static func parse(_ text: String) -> [String: Double] {
+        var result: [String: Double] = [:]
+        for pair in text.split(separator: ";") {
+            let parts = pair.split(separator: "=")
+            if parts.count == 2, let f = Double(parts[1]) { result[String(parts[0])] = f }
+        }
+        return result
+    }
+
+    /// Stored focal length for a zoom, clamped to its range; the wide end if none is stored.
+    static func focal(for lens: Lens, in text: String) -> Double {
+        guard lens.isZoom else { return lens.focal }
+        let f = parse(text)[lens.id] ?? lens.shortest
+        return min(max(f, lens.shortest), lens.focal)
+    }
+
+    static func storing(_ focal: Double, for lens: Lens, in text: String) -> String {
+        var all = parse(text)
+        all[lens.id] = focal
+        return all.keys.sorted().map { "\($0)=\(formatted(all[$0]!))" }.joined(separator: ";")
+    }
+
+    private static func formatted(_ f: Double) -> String {
+        f == f.rounded() ? String(Int(f)) : String(f)
     }
 }

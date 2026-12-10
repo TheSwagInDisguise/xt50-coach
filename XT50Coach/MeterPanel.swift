@@ -8,6 +8,8 @@ struct MeterPanel: View {
     let ev: Double?
     let lens: Lens
     @Binding var lensID: String
+    /// Current focal length of a zoom (ignored for primes).
+    @Binding var focal: Double
     let modeTitle: String
     let fromAI: Bool
     let onOpen: (CameraControl?) -> Void
@@ -38,7 +40,27 @@ struct MeterPanel: View {
                     .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
                 }
                 .accessibilityLabel("Lens: \(lens.name). Change lens")
-                Text(lens.hasRing ? "HAS APERTURE RING" : "NO RING · USE FRONT DIAL")
+                if lens.isZoom {
+                    Menu {
+                        Picker("Zoom", selection: $focal) {
+                            ForEach(lens.focalStops, id: \.self) { f in
+                                Text("\(Int(f))mm · widest \(Scales.apertureLabel(lens.widest(at: f)))").tag(f)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("@ \(Int(focal))MM")
+                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                        }
+                        .font(Theme.mono(11, .bold))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+                    }
+                    .accessibilityLabel("Zoomed to \(Int(focal)) millimetres. Change zoom position")
+                }
+                Text(lens.hasRing ? (lens.isZoom ? "APERTURE RING" : "HAS APERTURE RING") : (lens.isZoom ? "NO RING · FRONT DIAL" : "NO RING · USE FRONT DIAL"))
                     .font(Theme.mono(9, .medium))
                     .foregroundStyle(Theme.inkMuted)
                     .lineLimit(1)
@@ -48,7 +70,7 @@ struct MeterPanel: View {
             .padding(.bottom, -6)
 
             Button { onOpen(lens.hasRing ? .apertureRing : .frontDial) } label: {
-                ApertureStrip(aperture: show ? rec?.aperture : nil, widest: lens.widest, hasRing: lens.hasRing)
+                ApertureStrip(aperture: show ? rec?.aperture : nil, widest: lens.widest(at: focal), hasRing: lens.hasRing)
             }
             .buttonStyle(PressDimStyle())
             .animation(.spring(response: 0.55, dampingFraction: 0.8), value: rec?.aperture)
@@ -281,15 +303,25 @@ struct DialView: View {
 struct ApertureStrip: View, Animatable {
     var offset: Double
     let active: Bool
+    let aperture: Double?
     let widest: Double
     let hasRing: Bool
 
     init(aperture: Double?, widest: Double, hasRing: Bool) {
-        let index = aperture.flatMap { a in Scales.apertures.firstIndex { abs($0 - a) < 0.01 } }
-        offset = Double(index ?? (Scales.apertures.firstIndex(of: 5.6) ?? 15))
+        offset = aperture.map(Self.position) ?? Double(Scales.apertures.firstIndex(of: 5.6) ?? 15)
         active = aperture != nil
+        self.aperture = aperture
         self.widest = widest
         self.hasRing = hasRing
+    }
+
+    /// Fractional index on the ⅓-stop scale, so in-between values such as f/4.8 sit between their neighbours.
+    static func position(_ a: Double) -> Double {
+        let list = Scales.apertures
+        if let exact = list.firstIndex(where: { abs($0 - a) < 0.01 }) { return Double(exact) }
+        guard let upper = list.firstIndex(where: { $0 > a }), upper > 0 else { return a < list[0] ? 0 : Double(list.count - 1) }
+        let lower = upper - 1
+        return Double(lower) + log(a / list[lower]) / log(list[upper] / list[lower])
     }
 
     var animatableData: Double {
@@ -305,7 +337,7 @@ struct ApertureStrip: View, Animatable {
             HStack {
                 Text(hasRing ? "APERTURE RING · LENS" : "APERTURE · FRONT DIAL").font(Theme.mono(10, .bold))
                 Spacer()
-                Text(active ? Scales.apertureLabel(Scales.apertures[Int(offset.rounded())]) : " ")
+                Text(aperture.map(Scales.apertureLabel) ?? " ")
                     .font(Theme.mono(10, .medium))
                     .foregroundStyle(Theme.signalText)
             }
@@ -344,7 +376,7 @@ struct ApertureStrip: View, Animatable {
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1).offset(y: -8) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(active ? "Aperture \(Scales.apertureLabel(Scales.apertures[Int(offset.rounded())]))" : "Aperture hidden")
+        .accessibilityLabel(aperture.map { "Aperture \(Scales.apertureLabel($0))" } ?? "Aperture hidden")
     }
 }
 

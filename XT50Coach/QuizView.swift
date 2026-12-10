@@ -16,7 +16,7 @@ struct QuizView: View {
             HStack(alignment: .top) {
                 guessColumn("Aperture") {
                     Picker("Aperture", selection: $guessN) {
-                        ForEach(Scales.apertures.filter { $0 >= lens.widest - 0.01 }, id: \.self) {
+                        ForEach(lens.settableApertures, id: \.self) {
                             Text(Scales.apertureLabel($0)).tag($0)
                         }
                     }
@@ -49,7 +49,7 @@ struct QuizView: View {
         }
         .card()
         .onAppear {
-            if guessN < lens.widest { guessN = Scales.apertures.first { $0 >= lens.widest - 0.01 } ?? 5.6 }
+            if guessN < lens.widest { guessN = lens.widest }
         }
     }
 
