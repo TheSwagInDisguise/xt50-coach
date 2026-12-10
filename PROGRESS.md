@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.20.0 | Equivalent exposures: the other aperture/shutter pairs for the same light at that ISO, with what each trades |
 | 0.19.0 | Depth of field card: sharp zone at a chosen subject distance on a distance scale; hyperfocal tip for landscapes; zoom-in hint for deep portrait zones |
 | 0.18.1 | Fix: indoor practice scenes (café, window portrait) get an indoor illustration instead of the outdoor ones; README screenshots for the journal, bracketing and practice scenes |
 | 0.18.0 | Practice without the camera: ten illustrated scenes with fixed EV, a score per scene and a running total |
@@ -27,7 +28,7 @@
 
 ## In progress
 
-- 0.20.0 Equivalent exposures: other aperture/shutter pairs for the same light, with what each trades.
+- Nothing queued.
 
 ## Next
 
