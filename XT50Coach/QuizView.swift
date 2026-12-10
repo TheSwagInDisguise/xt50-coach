@@ -5,6 +5,10 @@ struct QuizView: View {
     let answer: Recommendation
     let lens: Lens
     @Binding var revealed: Bool
+    /// Called with the guess (aperture, shutter, ISO) when the user checks it.
+    var onCheck: ((Double, Double, Int) -> Void)? = nil
+    /// Hides "Try again" (the scenario drill moves on instead).
+    var allowsRetry = true
 
     @State private var guessN: Double = 5.6
     @State private var guessT: Double = 1.0 / 125
@@ -36,15 +40,20 @@ struct QuizView: View {
             .disabled(revealed)
 
             if !revealed {
-                Button { withAnimation(.snappy) { revealed = true } } label: {
+                Button {
+                    onCheck?(guessN, guessT, guessISO)
+                    withAnimation(.snappy) { revealed = true }
+                } label: {
                     Text("Check my guess")
                 }
                 .buttonStyle(SignalButtonStyle())
             } else {
                 Text(answer.reasoning).font(.callout).foregroundStyle(Theme.inkMuted)
                 feedback
-                Button("Try again") { withAnimation { revealed = false } }
-                    .buttonStyle(OutlineButtonStyle())
+                if allowsRetry {
+                    Button("Try again") { withAnimation { revealed = false } }
+                        .buttonStyle(OutlineButtonStyle())
+                }
             }
         }
         .card()

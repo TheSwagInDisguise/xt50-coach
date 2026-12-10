@@ -52,6 +52,8 @@ shot 21-walkthrough    -demoShot everyday -demoEV 12 -demoWalkthrough YES
 shot 22-walkthrough-2  -demoShot everyday -demoEV 12 -demoWalkthrough YES -demoWalkPage 1
 shot 25-journal        -demoShot everyday -demoEV 12 -demoJournal YES
 shot 26-bracketing     -demoShot landscape -demoEV 14 -demoContrast 10 -demoDetent large -demoScroll bracket
+shot 27-practice-scenes -demoShot everyday -demoEV 12 -demoDrill YES -demoDrillScene 3
+shot 28-practice-result -demoShot everyday -demoEV 12 -demoDrill YES -demoDrillScene 5 -demoRevealed YES
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium

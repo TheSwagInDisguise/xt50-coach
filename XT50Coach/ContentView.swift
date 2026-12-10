@@ -56,7 +56,7 @@ struct ContentView: View {
     }
 
     private enum Modal: Identifiable {
-        case settings, manual, lens, lensEditor, review, walkthrough, journal, web(URL)
+        case settings, manual, lens, lensEditor, review, walkthrough, journal, drill, web(URL)
         var id: String {
             switch self {
             case .settings: return "settings"
@@ -64,6 +64,7 @@ struct ContentView: View {
             case .review: return "review"
             case .walkthrough: return "walkthrough"
             case .journal: return "journal"
+            case .drill: return "drill"
             case .lens: return "lens"
             case .manual: return "manual"
             case let .web(url): return url.absoluteString
@@ -186,6 +187,9 @@ struct ContentView: View {
                         }
                 }
                 .tint(Color.accentColor)
+            case .drill:
+                PracticeDrillView(lens: zoomedLens)
+                    .tint(Color.accentColor)
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
@@ -480,13 +484,22 @@ struct ContentView: View {
                 .id("claude")
         }
 
-        Toggle(isOn: $practiceMode) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Practice mode").font(Theme.mono(14, .bold)).textCase(.uppercase)
-                Text("Guess the settings before you see them").font(.footnote).foregroundStyle(Theme.inkMuted)
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle(isOn: $practiceMode) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Practice mode").font(Theme.mono(14, .bold)).textCase(.uppercase)
+                    Text("Guess the settings before you see them").font(.footnote).foregroundStyle(Theme.inkMuted)
+                }
             }
+            .tint(Theme.signal)
+            Button {
+                showCoach = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { modal = .drill }
+            } label: {
+                Text("Practice scenes without the camera →")
+            }
+            .buttonStyle(OutlineButtonStyle())
         }
-        .tint(Theme.signal)
         .card()
         .onChange(of: practiceMode) { _, _ in revealed = false }
     }
@@ -538,6 +551,7 @@ struct ContentView: View {
                 if defaults.bool(forKey: "demoLensEditor") { modal = .lensEditor }
                 if defaults.bool(forKey: "demoReview") { modal = .review }
                 if defaults.bool(forKey: "demoWalkthrough") { modal = .walkthrough }
+                if defaults.bool(forKey: "demoDrill") { modal = .drill }
                 if defaults.bool(forKey: "demoJournal") {
                     JournalStore.shared.loadDemo()
                     modal = .journal
