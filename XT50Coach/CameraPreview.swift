@@ -3,6 +3,8 @@ import SwiftUI
 
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
+    /// Hands the preview layer out so taps can be converted to camera coordinates.
+    var onLayer: ((AVCaptureVideoPreviewLayer) -> Void)? = nil
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
@@ -14,6 +16,7 @@ struct CameraPreview: UIViewRepresentable {
         view.previewLayer.session = session
         view.previewLayer.videoGravity = .resizeAspectFill
         view.backgroundColor = .black
+        onLayer?(view.previewLayer)
         return view
     }
 

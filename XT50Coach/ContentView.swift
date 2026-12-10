@@ -15,6 +15,8 @@ struct ContentView: View {
     @State private var manualShot: ShotType?
     @State private var lockedEV: Double?
     @State private var lockedShot: ShotType?
+    /// The held reading was spot-metered.
+    @State private var lockedSpot = false
     @State private var flashOn = false
     @State private var practiceMode = false
     @State private var revealed = false
@@ -32,6 +34,7 @@ struct ContentView: View {
     private var autoShot: ShotType { lockedShot ?? camera.detectedShot ?? .everyday }
     private var shot: ShotType { manualShot ?? autoShot }
     private var isLocked: Bool { lockedEV != nil }
+    private var spotMetered: Bool { isLocked ? lockedSpot : camera.spot != nil }
     private var aiModel: AIModel {
         let provider = AIProvider(rawValue: providerID) ?? .claude
         return AIModel.find(provider == .claude ? claudeModelID : geminiModelID, provider: provider)
@@ -58,8 +61,12 @@ struct ContentView: View {
     }
 
     private func plan(ev: Double) -> Plan {
-        let baseline = flashOn ? ExposureEngine.recommendFlash(ev: ev, shot: shot, lens: lens)
+        var baseline = flashOn ? ExposureEngine.recommendFlash(ev: ev, shot: shot, lens: lens)
                                : ExposureEngine.recommend(ev: ev, shot: shot, lens: lens)
+        // A spot reading only matches the X-T50's meter if the camera spot-meters too.
+        if spotMetered && !flashOn && !baseline.ignoresMeter && baseline.metering == nil {
+            baseline.metering = "Spot"
+        }
         let aiActive = !practiceMode && !flashOn && ai.useAdvice && ai.advice != nil
         let rec = aiActive ? ai.advice!.recommendation(lens: lens) : baseline
         let stepShot = aiActive ? (ai.advice!.shot ?? shot) : shot
@@ -137,16 +144,43 @@ struct ContentView: View {
     // MARK: Viewfinder
 
     private var viewfinder: some View {
-        ZStack {
-            if CameraManager.isDemo {
-                DemoSceneView(shot: shot)
-            } else {
-                CameraPreview(session: camera.session)
+        GeometryReader { geo in
+            ZStack {
+                if CameraManager.isDemo {
+                    DemoSceneView(shot: shot)
+                } else {
+                    CameraPreview(session: camera.session) { camera.previewLayer = $0 }
+                }
+                ThirdsGrid()
             }
-            ThirdsGrid()
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { location in
+                meter(at: location, in: geo.size)
+            }
+            .overlay {
+                if let spot = camera.spot, !isLocked {
+                    SpotMarker { camera.clearSpot() }
+                        .position(x: spot.x * geo.size.width, y: spot.y * geo.size.height)
+                        .transition(.scale(scale: 1.4).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy, value: camera.spot)
         }
         .background(.black)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Viewfinder")
+        .accessibilityHint("Tap a spot to meter the light there")
+    }
+
+    /// Tap to meter: the iPhone exposes for that spot. A new tap also releases a held reading.
+    private func meter(at location: CGPoint, in size: CGSize) {
+        guard size.width > 0, size.height > 0 else { return }
+        // Keep the marker clear of the status bar at the top.
+        let y = max(location.y, 130)
+        if isLocked { toggleLock() }
+        camera.meter(atNormalized: CGPoint(x: location.x / size.width, y: y / size.height),
+                     layerPoint: CGPoint(x: location.x, y: y))
     }
 
     /// What Full Auto sees, over the top of the viewfinder.
@@ -161,7 +195,8 @@ struct ContentView: View {
                     .textCase(.uppercase)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(isLocked ? "READING HELD" : camera.phoneReading)
+                Text(isLocked ? (lockedSpot ? "SPOT READING HELD" : "READING HELD")
+                     : (camera.spot != nil ? "SPOT · " : "") + camera.phoneReading)
                     .font(Theme.mono(10))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -248,9 +283,13 @@ struct ContentView: View {
         if isLocked {
             lockedEV = nil
             lockedShot = nil
+            lockedSpot = false
         } else {
             lockedEV = camera.ev100
             lockedShot = camera.detectedShot
+            // Hold keeps the spot reading and puts the meter back on the whole frame.
+            lockedSpot = camera.spot != nil
+            camera.clearSpot()
         }
     }
 
@@ -363,6 +402,10 @@ struct ContentView: View {
             if let id = defaults.string(forKey: "demoLens"), Lens.all.contains(where: { $0.id == id }) { lensID = id }
             practiceMode = defaults.bool(forKey: "demoPractice")
             flashOn = defaults.bool(forKey: "demoFlash")
+            if let spot = defaults.string(forKey: "demoSpot") {
+                let xy = spot.split(separator: ",").compactMap { Double($0) }
+                if xy.count == 2 { camera.meter(atNormalized: CGPoint(x: xy[0], y: xy[1]), layerPoint: nil) }
+            }
             if defaults.bool(forKey: "demoLock") {
                 lockedEV = camera.ev100
                 lockedShot = camera.detectedShot
@@ -575,6 +618,36 @@ struct StepRow: View {
         .contentShape(.rect)
         .onTapGesture(perform: onTap)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Square marker where the user tapped to meter. Tapping it goes back to whole-frame metering.
+struct SpotMarker: View {
+    let onReset: () -> Void
+
+    var body: some View {
+        Button(action: onReset) {
+            ZStack {
+                Rectangle().strokeBorder(Theme.signal, lineWidth: 2).frame(width: 76, height: 76)
+                Rectangle().fill(Theme.signal).frame(width: 2, height: 10)
+                Rectangle().fill(Theme.signal).frame(width: 10, height: 2)
+            }
+            .overlay(alignment: .bottom) {
+                Text("SPOT · TAP TO RESET")
+                    .font(Theme.mono(9, .bold))
+                    .foregroundStyle(Theme.onSignal)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .background(Theme.signal)
+                    .fixedSize()
+                    .offset(y: 20)
+            }
+            .frame(width: 96, height: 96)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Spot meter point")
+        .accessibilityHint("Goes back to metering the whole frame")
     }
 }
 

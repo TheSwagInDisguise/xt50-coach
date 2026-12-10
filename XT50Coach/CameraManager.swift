@@ -18,6 +18,10 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     /// What Full Auto is currently seeing (labels, faces, the shot it's leaning towards).
     @Published var observation: SceneObservation?
     @Published var permissionDenied = false
+    /// Where the user tapped to meter, as a fraction of the viewfinder (0…1); nil = whole-frame metering.
+    @Published private(set) var spot: CGPoint?
+    /// Set by the viewfinder so taps can be converted to the camera's coordinates.
+    weak var previewLayer: AVCaptureVideoPreviewLayer?
 
     private let sessionQueue = DispatchQueue(label: "camera.session")
     private let videoQueue = DispatchQueue(label: "camera.video")
@@ -66,7 +70,9 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private func loadDemo() {
         let defaults = UserDefaults.standard
         // Launch arguments starting with "-" are read as keys, so negative values are written "m6" for -6.
-        let ev = defaults.string(forKey: "demoEV").flatMap { Double($0.replacingOccurrences(of: "m", with: "-")) } ?? 13
+        var ev = defaults.string(forKey: "demoEV").flatMap { Double($0.replacingOccurrences(of: "m", with: "-")) } ?? 13
+        // Spot metering in the illustrated scene: the sky is brighter than the ground.
+        if let spot { ev += spot.y < 0.55 ? 1 : -1.7 }
         let shot = ShotType(rawValue: defaults.string(forKey: "demoShot") ?? "") ?? .landscape
         let phoneISO = ev < 8 ? 800.0 : 50.0
         let t = ExposureEngine.time(n: 1.8, iso: phoneISO, ev: ev)
@@ -76,6 +82,42 @@ final class CameraManager: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         detectedShot = shot
         detectedReason = "demo scene"
         observation = SceneObservation.demo(for: shot, ev: ev)
+    }
+
+    // MARK: Tap to meter
+
+    /// Meters at a point of the viewfinder: `normalized` is 0…1 across it, `layerPoint` is in preview-layer points.
+    func meter(atNormalized normalized: CGPoint, layerPoint: CGPoint?) {
+        spot = normalized
+        if Self.isDemo {
+            loadDemo()
+            return
+        }
+        guard let layer = previewLayer, let layerPoint else { return }
+        let devicePoint = layer.captureDevicePointConverted(fromLayerPoint: layerPoint)
+        sessionQueue.async { self.setExposurePoint(devicePoint) }
+    }
+
+    /// Back to metering the whole frame.
+    func clearSpot() {
+        guard spot != nil else { return }
+        spot = nil
+        if Self.isDemo {
+            loadDemo()
+            return
+        }
+        sessionQueue.async { self.setExposurePoint(CGPoint(x: 0.5, y: 0.5)) }
+    }
+
+    private func setExposurePoint(_ point: CGPoint) {
+        guard let cam = device, cam.isExposurePointOfInterestSupported else { return }
+        do {
+            try cam.lockForConfiguration()
+            cam.exposurePointOfInterest = point
+            // The point only takes effect when the exposure mode is set again.
+            cam.exposureMode = .continuousAutoExposure
+            cam.unlockForConfiguration()
+        } catch {}
     }
 
     /// Grabs the next camera frame as a downscaled JPEG (long side 1024px keeps Claude's image tokens low).
