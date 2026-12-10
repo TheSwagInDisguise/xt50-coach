@@ -22,7 +22,7 @@ Point your phone at what you want to photograph. The viewfinder fills the top of
 7. **Built-in flash**: tap **Flash** for settings that use the X-T50's pop-up flash: fill flash in daylight (held at the 1/180 s sync speed), flash as the main light indoors, or slow sync for people in front of night scenes. It shows how far the small flash reaches (guide number about 3.9) and walks you through raising it and setting TTL, the flash mode and the mechanical shutter.
 8. **Review a shot**: in Settings, pick one photo from your X-T50. The app reads the settings saved in it and how bright it came out, says how many stops over or under it was, and shows the shutter speed and ISO that would have been right at the same aperture, with a histogram and the share of clipped highlights and shadows.
 9. **Shot journal**: every Hold saves the suggestion, the scene type, the time and a snapshot from the phone. Later, pick your X-T50 photos and each is paired with the entry before it, showing how it came out and how far your settings were from the suggestion. Settings → Shot journal; on your phone only.
-10. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change. **Practice scenes** work without the camera: ten illustrated scenes with fixed light, a score out of 100 for each (brightness plus the setting that matters most) and a running total.
+10. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change. **Read the light** asks only how bright each practice scene is, before any meter, and teaches the Sunny 16 rule with that scene's numbers. **Practice scenes** work without the camera: ten illustrated scenes with fixed light, a score out of 100 for each (brightness plus the setting that matters most) and a running total.
 11. **Ask AI (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude** or **Ask Gemini**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
 
 On first launch a short walkthrough (four cards: the auto mode lever, the panel and dials, tapping for steps, Hold) ends with the lens question. Reopen it from Settings → Show the walkthrough.
@@ -72,8 +72,10 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/25-journal.png" width="250"> | <img src="docs/screenshots/26-bracketing.png" width="250"> | <img src="docs/screenshots/27-practice-scenes.png" width="250"> |
 | **Depth of field** | **Depth of field, portrait** | **Same light, other choices** |
 | <img src="docs/screenshots/29-depth-of-field.png" width="250"> | <img src="docs/screenshots/30-depth-portrait.png" width="250"> | <img src="docs/screenshots/31-equivalents.png" width="250"> |
-| **ND filter** | | |
-| <img src="docs/screenshots/32-nd-filter.png" width="250"> | | |
+| **ND filter** | **What's moving?** | **Read the light** |
+| <img src="docs/screenshots/32-nd-filter.png" width="250"> | <img src="docs/screenshots/33-action-subject.png" width="250"> | <img src="docs/screenshots/34-read-the-light.png" width="250"> |
+| **Read the light: result** | | |
+| <img src="docs/screenshots/35-light-result.png" width="250"> | | |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 

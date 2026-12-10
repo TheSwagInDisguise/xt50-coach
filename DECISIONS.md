@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.23.0 — Camera drawing orientation (user request)
+
+- The top view was drawn with the lens pointing down, toward the viewer, while the rear view below it is seen from
+  behind. The top view is now mirrored vertically at draw time (lens up, back of the camera facing the rear view),
+  so both views share the user's perspective; left and right were already as seen from behind and are unchanged.
+  Part positions and tags keep their coordinates; only the drawing transform changed.
+
 ## 0.23.0 — Read the light (own choice)
 
 - **Why**: shooting manually means judging the light before the meter confirms it. The practice scenes already
