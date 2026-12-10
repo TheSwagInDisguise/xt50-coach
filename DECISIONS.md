@@ -2,6 +2,19 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.12.0 — Custom lens
+
+- **Stored as JSON in UserDefaults** (`customLenses`), read through `@AppStorage` wherever lenses are listed so
+  every picker updates at once. Alternatives: a file in Application Support (more code for a handful of
+  records) or the Keychain (not secret).
+- **Fields**: name (optional; a "Custom 18-135mm f/3.5-5.6" name is generated), focal length or range, widest
+  aperture at each end, aperture ring yes/no. Values are validated (4–1200mm, f/0.7–f/22, long end not wider than
+  the short end) and Save stays disabled until they are.
+- The aperture picker offers the ⅓-stop scale plus common in-between values printed on zooms (f/1.7, 3.3, 4.8, 6.7).
+- Deleting the lens in use falls back to the kit lens.
+- Screenshots: each demo launch now resets the lens, zoom positions and custom lenses first, so one screenshot's
+  choices don't leak into the next.
+
 ## 0.11.0 — Zoom position
 
 - **Model a zoom as "this lens at X mm"** (`Lens.at(_:)`): a copy whose focal length, star-trail focal length and
