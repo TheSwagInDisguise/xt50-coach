@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.13.0 | Review a shot: pick an X-T50 photo; see stops over/under, histogram, clipping, and the right shutter/ISO at the same aperture |
 | 0.12.1 | Focus steps per shot type: focus mode selector C for action, S plus FACE/EYE DETECTION for portraits, S for still subjects |
 | 0.12.0 | Custom lenses: add your own (focal range, widest aperture at each end, aperture ring yes/no) in Settings → Your lenses, stored on device |
 | 0.11.0 | Zoom position for zoom lenses: focal length drives the hand-holding limit, star-trail limit and widest aperture; remembered per lens |
@@ -21,7 +22,7 @@
 
 Drafted and committed locally, released one at a time as each passes CI (compile + tests + screenshots):
 
-- 0.13.0 Review a shot · 0.14.0 First-run walkthrough
+- 0.14.0 First-run walkthrough
 - 0.15.0 Accessibility pass · 0.16.0 Shot journal · 0.17.0 Bracketing helper · 0.18.0 Practice without the camera
 
 ## Next

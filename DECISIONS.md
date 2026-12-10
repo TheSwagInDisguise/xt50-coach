@@ -2,6 +2,21 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.13.0 — Review a shot
+
+- **Brightness from the pixels, settings from EXIF.** The photo's mean linear luminance against the 18% a meter
+  aims for gives stops over/under (the same maths calibration uses), whatever mode the camera was in.
+  Alternative: use the camera's own meter reading. EXIF doesn't record what the meter read, only the settings.
+- **Which way to correct**, at the same aperture: too bright → lower ISO first (cleaner), then a faster shutter;
+  too dark → a slower shutter down to the hand-holding limit from the photo's focal length (or keep the original
+  speed if it was already slower), then raise ISO. Exposures over ½ s count as tripod shots and may go to 30 s.
+  When the camera's limits are reached, the stops still missing are shown with what to do (aperture, ND, tripod).
+- **Honest about the method**: the screen says that snow, white walls and night scenes are meant to differ from
+  average, and shows a histogram plus clipped highlight/shadow percentages to judge by.
+- Flash photos get the verdict but no shutter/ISO change; flash compensation is the fix (FLASH FUNCTION SETTING,
+  wording already in the app).
+- Reached from Settings, next to Match your X-T50. No new permission: PhotosPicker runs out of process.
+
 ## 0.12.1 — Focus steps per shot type
 
 - **Only what the app could verify.** The manual couldn't be reached from this environment, so the new steps use
