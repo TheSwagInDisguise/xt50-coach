@@ -7,6 +7,7 @@ struct MeterPanel: View {
     let hidden: Bool
     let ev: Double?
     let lens: Lens
+    @Binding var lensID: String
     let modeTitle: String
     let fromAI: Bool
     let onOpen: (CameraControl?) -> Void
@@ -18,6 +19,33 @@ struct MeterPanel: View {
             }
             .buttonStyle(PressDimStyle())
             .accessibilityHint("Shows how to set this on the camera")
+
+            HStack(spacing: 8) {
+                Menu {
+                    Picker("Lens", selection: $lensID) {
+                        ForEach(Lens.all) { Text($0.name).tag($0.id) }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "camera.aperture").font(.system(size: 11, weight: .semibold))
+                        Text(lens.shortName)
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                    }
+                    .font(Theme.mono(11, .bold))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+                }
+                .accessibilityLabel("Lens: \(lens.name). Change lens")
+                Text(lens.hasRing ? "HAS APERTURE RING" : "NO RING · USE FRONT DIAL")
+                    .font(Theme.mono(9, .medium))
+                    .foregroundStyle(Theme.inkMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            .padding(.bottom, -6)
 
             Button { onOpen(lens.hasRing ? .apertureRing : .frontDial) } label: {
                 ApertureStrip(aperture: show ? rec?.aperture : nil, widest: lens.widest, hasRing: lens.hasRing)

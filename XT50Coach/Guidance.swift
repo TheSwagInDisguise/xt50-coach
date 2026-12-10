@@ -138,7 +138,7 @@ enum Guidance {
             steps.append(ControlStep(
                 control: .frontDial,
                 title: "Front command dial → \(f)",
-                detail: "Your lens has no aperture ring, so turn the front command dial until the screen shows \(f).",
+                detail: "\(lens.shortName) has no aperture ring: turn the front command dial (front of the grip, under the shutter button) until the screen shows \(f)." + (lens.isZoom ? " The widest aperture shrinks as you zoom in, so zoom first, then set it." : "") + " If the dial doesn't change it, set SET UP → BUTTON/DIAL SETTING → APERTURE SETTING to AUTO + MANUAL or MANUAL.",
                 link: .shootingMode))
         }
 

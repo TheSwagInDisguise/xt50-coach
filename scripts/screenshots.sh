@@ -50,7 +50,7 @@ xcrun simctl ui "$UDID" appearance light
 shot 01-viewfinder      -demoShot landscape -demoEV 14
 shot 02-camera-steps    -demoShot portrait -demoEV 12 -demoLock YES -demoDetent large -demoScroll steps -demoStep apertureRing
 shot 03-practice-mode   -demoShot action -demoEV 11 -demoPractice YES -demoRevealed YES -demoDetent large -demoScroll results
-shot 04-night-tripod    -demoShot night -demoManualShot night -demoEV 1
+shot 04-night-tripod    -demoShot night -demoManualShot night -demoEV 1 -demoLens xc1545
 shot 05-settings        -demoShot everyday -demoEV 12 -demoSettings YES -claudeEnabled YES
 shot 07-ask-claude      -demoShot portrait -demoEV 13 -claudeEnabled YES -demoClaude YES -demoDetent large -demoScroll claude
 shot 08-full-auto       -demoShot landscape -demoEV 13 -demoDetent large -demoScroll auto

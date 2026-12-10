@@ -56,20 +56,24 @@ struct Lens: Identifiable, Hashable {
     let shortest: Double
     /// Fujifilm "R" lenses have an aperture ring; XC lenses use the front command dial.
     let hasRing: Bool
+    /// Widest aperture at the long end of a zoom (same as `widest` for primes).
+    var widestTele: Double? = nil
 
     var isZoom: Bool { shortest < focal }
+    /// Name without the aperture and feature codes, e.g. "XC 15-45mm".
+    var shortName: String { name.components(separatedBy: "mm").first.map { $0 + "mm" } ?? name }
 
     static let all: [Lens] = [
-        Lens(id: "xf1650", name: "XF 16-50mm f/2.8-4.8 R LM WR (kit)", widest: 2.8, focal: 50, shortest: 16, hasRing: true),
-        Lens(id: "xc1545", name: "XC 15-45mm f/3.5-5.6 OIS PZ", widest: 3.5, focal: 45, shortest: 15, hasRing: false),
-        Lens(id: "xf1855", name: "XF 18-55mm f/2.8-4 R LM OIS", widest: 2.8, focal: 55, shortest: 18, hasRing: true),
+        Lens(id: "xf1650", name: "XF 16-50mm f/2.8-4.8 R LM WR (kit)", widest: 2.8, focal: 50, shortest: 16, hasRing: true, widestTele: 4.8),
+        Lens(id: "xc1545", name: "XC 15-45mm f/3.5-5.6 OIS PZ", widest: 3.5, focal: 45, shortest: 15, hasRing: false, widestTele: 5.6),
+        Lens(id: "xf1855", name: "XF 18-55mm f/2.8-4 R LM OIS", widest: 2.8, focal: 55, shortest: 18, hasRing: true, widestTele: 4.0),
         Lens(id: "xf23", name: "XF 23mm f/2 R WR", widest: 2.0, focal: 23, shortest: 23, hasRing: true),
         Lens(id: "xf27", name: "XF 27mm f/2.8 R WR", widest: 2.8, focal: 27, shortest: 27, hasRing: true),
         Lens(id: "xf35", name: "XF 35mm f/1.4 R", widest: 1.4, focal: 35, shortest: 35, hasRing: true),
         Lens(id: "xf35f2", name: "XF 35mm f/2 R WR", widest: 2.0, focal: 35, shortest: 35, hasRing: true),
         Lens(id: "xc35", name: "XC 35mm f/2", widest: 2.0, focal: 35, shortest: 35, hasRing: false),
         Lens(id: "xf56", name: "XF 56mm f/1.2 R", widest: 1.2, focal: 56, shortest: 56, hasRing: true),
-        Lens(id: "xf70300", name: "XF 70-300mm f/4-5.6 R LM OIS WR", widest: 4.0, focal: 300, shortest: 70, hasRing: true),
+        Lens(id: "xf70300", name: "XF 70-300mm f/4-5.6 R LM OIS WR", widest: 4.0, focal: 300, shortest: 70, hasRing: true, widestTele: 5.6),
     ]
 }
 
@@ -212,8 +216,8 @@ enum ExposureEngine {
         if shot != .action && shot != .night && snappedT > handheld * 1.3 {
             warnings.append("\(Scales.shutterLabel(snappedT)) is slow for hand-holding — brace yourself or lean on something.")
         }
-        if lens.isZoom && snappedN <= lens.widest + 0.01 {
-            warnings.append("On a zoom, \(Scales.apertureLabel(snappedN)) is only available at the wide end — zooming in closes the aperture.")
+        if lens.isZoom, let tele = lens.widestTele, snappedN < tele - 0.01 {
+            warnings.append("\(Scales.apertureLabel(snappedN)) only works with the lens zoomed out towards \(Int(lens.shortest))mm. Zoomed in to \(Int(lens.focal))mm the widest is \(Scales.apertureLabel(tele)), and the camera will show that instead.")
         }
 
         let shutterWhy: String

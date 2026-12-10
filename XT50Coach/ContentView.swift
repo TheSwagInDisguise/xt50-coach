@@ -6,6 +6,7 @@ struct ContentView: View {
     @StateObject private var camera = CameraManager()
     @StateObject private var ai = AIAssistant()
     @AppStorage("lensID") private var lensID = Lens.all[0].id
+    @AppStorage("lensConfirmed") private var lensConfirmed = false
     // Key name predates Gemini support; it now enables Ask AI for either provider.
     @AppStorage("claudeEnabled") private var aiEnabled = false
     @AppStorage("aiProvider") private var providerID = AIProvider.claude.rawValue
@@ -36,10 +37,11 @@ struct ContentView: View {
     }
 
     private enum Modal: Identifiable {
-        case settings, manual, web(URL)
+        case settings, manual, lens, web(URL)
         var id: String {
             switch self {
             case .settings: return "settings"
+            case .lens: return "lens"
             case .manual: return "manual"
             case let .web(url): return url.absoluteString
             }
@@ -101,6 +103,9 @@ struct ContentView: View {
                     .tint(Color.accentColor)
             case .manual:
                 NavigationStack { ManualView(showsDoneButton: true) }
+            case .lens:
+                LensPicker(lensID: $lensID) { lensConfirmed = true }
+                    .interactiveDismissDisabled()
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
@@ -110,6 +115,7 @@ struct ContentView: View {
         .onAppear {
             camera.start()
             applyDemoState()
+            if !lensConfirmed && !CameraManager.isDemo { modal = .lens }
         }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .active { camera.start() } else if newPhase == .background { camera.stop() }
@@ -171,7 +177,7 @@ struct ContentView: View {
     private func panel(_ current: Plan?) -> some View {
         VStack(spacing: 14) {
             Capsule().fill(Theme.hairline).frame(width: 36, height: 4)
-            MeterPanel(rec: current?.rec, hidden: practiceMode && !revealed, ev: ev, lens: lens,
+            MeterPanel(rec: current?.rec, hidden: practiceMode && !revealed, ev: ev, lens: lens, lensID: $lensID,
                        modeTitle: flashOn ? "⚡ \(current?.rec.flash?.role.rawValue ?? "Flash")" : shot.title,
                        fromAI: current?.aiActive == true) { control in
                 openCoach(control)
@@ -374,6 +380,46 @@ struct ContentView: View {
                     scrollTarget = defaults.string(forKey: "demoScroll")
                 }
             }
+        }
+    }
+}
+
+/// First-run question: which lens is on the camera. It decides aperture ring vs front command dial.
+struct LensPicker: View {
+    @Binding var lensID: String
+    let onDone: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Lens.all) { lens in
+                        Button {
+                            lensID = lens.id
+                            onDone()
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(lens.name).font(Theme.mono(13, .bold)).foregroundStyle(Theme.ink)
+                                    Text(lens.hasRing ? "Aperture ring on the lens" : "No aperture ring: front command dial")
+                                        .font(.footnote).foregroundStyle(Theme.inkMuted)
+                                }
+                                Spacer()
+                                if lens.id == lensID {
+                                    Image(systemName: "checkmark").foregroundStyle(Theme.signalText)
+                                }
+                            }
+                        }
+                    }
+                } footer: {
+                    Text("The model name is printed on the lens barrel. XF lenses with an R in the name have an aperture ring; XC lenses don't. You can change this later from the lens button above the aperture scale.")
+                }
+            }
+            .specForm()
+            .navigationTitle("Which lens is on your X-T50?")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
