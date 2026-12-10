@@ -161,6 +161,11 @@ struct SettingsView: View {
                     } label: {
                         Label("Review a shot", systemImage: "plusminus.circle")
                     }
+                    NavigationLink {
+                        JournalView()
+                    } label: {
+                        Label("Shot journal", systemImage: "list.bullet.rectangle")
+                    }
                 } footer: {
                     Text("Match: capture a few scenes with the phone, take the same shots on the camera, and the app learns how far its light readings are from your X-T50's. Review: pick one X-T50 photo to see how far over or under it was and what would have been right.")
                 }

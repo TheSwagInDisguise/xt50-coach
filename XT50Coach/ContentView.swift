@@ -9,6 +9,8 @@ struct ContentView: View {
     @AppStorage("lensConfirmed") private var lensConfirmed = false
     @AppStorage("customLenses") private var customLenses = ""
     @AppStorage("walkthroughSeen") private var walkthroughSeen = false
+    @AppStorage("journalOnHold") private var journalOnHold = true
+    @State private var journalToast = false
     /// Last zoom position per lens, as "lensID=focal;…".
     @AppStorage("zoomPositions") private var zoomPositions = ""
     // Key name predates Gemini support; it now enables Ask AI for either provider.
@@ -52,13 +54,14 @@ struct ContentView: View {
     }
 
     private enum Modal: Identifiable {
-        case settings, manual, lens, lensEditor, review, walkthrough, web(URL)
+        case settings, manual, lens, lensEditor, review, walkthrough, journal, web(URL)
         var id: String {
             switch self {
             case .settings: return "settings"
             case .lensEditor: return "lensEditor"
             case .review: return "review"
             case .walkthrough: return "walkthrough"
+            case .journal: return "journal"
             case .lens: return "lens"
             case .manual: return "manual"
             case let .web(url): return url.absoluteString
@@ -94,6 +97,21 @@ struct ContentView: View {
             viewfinder
                 .overlay(alignment: .top) {
                     statusBar.padding(.horizontal, 16).padding(.top, 58).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                }
+                .overlay(alignment: .bottom) {
+                    if journalToast {
+                        Button { modal = .journal } label: {
+                            Text("SAVED TO JOURNAL ›")
+                                .font(Theme.mono(11, .bold))
+                                .foregroundStyle(Theme.onSignal)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(Theme.signal)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.bottom, 14)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .accessibilityLabel("Saved to the shot journal. Open the journal")
+                    }
                 }
                 .overlay {
                     if camera.permissionDenied {
@@ -155,6 +173,14 @@ struct ContentView: View {
                     }
                 }
                 .interactiveDismissDisabled()
+            case .journal:
+                NavigationStack {
+                    JournalView()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { self.modal = nil } }
+                        }
+                }
+                .tint(Color.accentColor)
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
@@ -332,7 +358,23 @@ struct ContentView: View {
             // Hold keeps the spot reading and puts the meter back on the whole frame.
             lockedSpot = camera.spot != nil
             camera.clearSpot()
+            saveToJournal()
         }
+    }
+
+    /// Hold also saves the suggestion and a phone snapshot to the shot journal (Settings can turn this off).
+    private func saveToJournal() {
+        guard journalOnHold, !practiceMode, let ev = lockedEV else { return }
+        let rec = plan(ev: ev).rec
+        let entry = JournalEntry(date: Date(), ev: ev, shot: shot.rawValue,
+                                 lens: lens.isZoom ? "\(lens.name) at \(Int(focal.wrappedValue))mm" : lens.name,
+                                 aperture: rec.aperture, shutter: rec.shutter, iso: rec.iso,
+                                 flash: rec.flash?.role.rawValue, spot: lockedSpot)
+        camera.captureJPEG { data in
+            JournalStore.shared.add(entry, snapshot: data)
+        }
+        withAnimation(.snappy) { journalToast = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { withAnimation(.snappy) { journalToast = false } }
     }
 
     // MARK: Coach sheet
@@ -483,6 +525,10 @@ struct ContentView: View {
                 if defaults.bool(forKey: "demoLensEditor") { modal = .lensEditor }
                 if defaults.bool(forKey: "demoReview") { modal = .review }
                 if defaults.bool(forKey: "demoWalkthrough") { modal = .walkthrough }
+                if defaults.bool(forKey: "demoJournal") {
+                    JournalStore.shared.loadDemo()
+                    modal = .journal
+                }
                 if defaults.bool(forKey: "demoCalibration") { showCalibration = true }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     scrollTarget = defaults.string(forKey: "demoScroll")
