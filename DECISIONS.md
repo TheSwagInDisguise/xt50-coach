@@ -2,6 +2,19 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.15.0 — Accessibility pass
+
+- **VoiceOver**: the orange readout reads as one sentence ("Aperture f/8, shutter 1/250, ISO 125. Light EV 14.0.
+  Landscape"); panel buttons read their captions; each step is one element ("Step 3: …") with its detail as the
+  value, a selected trait, and an "Open in the manual" action; the camera sketch names the highlighted control.
+- **Reduce Motion**: dial and aperture-strip springs are off (values jump), and the drawing's highlight is steady
+  instead of pulsing (the TimelineView pauses).
+- **Dynamic Type**: the instrument panel and status bar are capped at xxLarge, because they're a fixed layout that
+  has to share the screen with the viewfinder; everything that scrolls (coach sheet, Settings, manual, review,
+  walkthrough) follows the full range. Alternative: reflow the panel at accessibility sizes. With two dials and a
+  readout under a live viewfinder there's no room; the same information is in the coach sheet at full size.
+- Screenshots now include the main screen and the steps at accessibility-large text.
+
 ## 0.14.0 — First-run walkthrough
 
 - **Four paged cards** (lever off AUTO, the panel is the camera, tap for the steps, Hold), each drawn with the

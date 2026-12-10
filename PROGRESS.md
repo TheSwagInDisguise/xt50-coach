@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.15.0 | Accessibility: VoiceOver labels for the readout, dials, steps and buttons; Reduce Motion stops dial springs and the drawing pulse; large-text screenshots |
 | 0.14.0 | First-run walkthrough: four cards (auto mode lever, panel and dials, tap for steps, Hold) ending with the lens picker; reopen from Settings |
 | 0.13.0 | Review a shot: pick an X-T50 photo; see stops over/under, histogram, clipping, and the right shutter/ISO at the same aperture |
 | 0.12.1 | Focus steps per shot type: focus mode selector C for action, S plus FACE/EYE DETECTION for portraits, S for still subjects |
@@ -23,7 +24,7 @@
 
 Drafted and committed locally, released one at a time as each passes CI (compile + tests + screenshots):
 
-- 0.15.0 Accessibility pass · 0.16.0 Shot journal · 0.17.0 Bracketing helper · 0.18.0 Practice without the camera
+- 0.16.0 Shot journal · 0.17.0 Bracketing helper · 0.18.0 Practice without the camera
 
 ## Next
 

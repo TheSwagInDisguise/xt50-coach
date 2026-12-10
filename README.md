@@ -28,6 +28,10 @@ On first launch a short walkthrough (four cards: the auto mode lever, the panel 
 
 Everything except Ask AI and the manual runs on your phone, with no account and no network.
 
+### Accessibility
+
+VoiceOver reads the suggested settings as one sentence, each dial and button by name, and each step with its detail (plus an action to open the manual page). With Reduce Motion on, the dials and the aperture strip stop springing and the camera drawing's highlight stops pulsing. Text follows Dynamic Type everywhere that scrolls; the instrument panel under the viewfinder stops growing at the largest standard size so it still fits.
+
 ### Design
 
 The look is a "spec sheet": aluminium and paper backgrounds, black ink with 1px rules, square-cut panels, monospace type for anything the camera would engrave, and one signal orange for the active control. Readouts and labels use [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License, bundled in `XT50Coach/Fonts`).
