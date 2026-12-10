@@ -2,6 +2,15 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.14.0 — First-run walkthrough
+
+- **Four paged cards** (lever off AUTO, the panel is the camera, tap for the steps, Hold), each drawn with the
+  app's own components (the camera sketch with the lever highlighted, real dials, a step list, the Hold button),
+  ending with "Choose your lens", which opens the existing lens picker.
+- **Shown on first run only** (when no lens has been confirmed yet), so people updating from an earlier version
+  aren't interrupted; anyone can reopen it from Settings → Show the walkthrough. Skip is always available.
+- Text reuses facts already in the app (auto mode selector lever by the shutter speed dial; AUTO ignores the dials).
+
 ## 0.13.0 — Review a shot
 
 - **Brightness from the pixels, settings from EXIF.** The photo's mean linear luminance against the 18% a meter

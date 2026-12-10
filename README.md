@@ -24,6 +24,8 @@ Point your phone at what you want to photograph. The viewfinder fills the top of
 9. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change.
 10. **Ask AI (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude** or **Ask Gemini**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
 
+On first launch a short walkthrough (four cards: the auto mode lever, the panel and dials, tapping for steps, Hold) ends with the lens question. Reopen it from Settings → Show the walkthrough.
+
 Everything except Ask AI and the manual runs on your phone, with no account and no network.
 
 ### Design
