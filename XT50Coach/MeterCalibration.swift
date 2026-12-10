@@ -93,7 +93,7 @@ struct PhotoReading {
 
 enum PhotoCalibrator {
     /// Correct exposure: average linear brightness of a typical scene, as a camera meter aims for.
-    private static let target = 0.18
+    static let target = 0.18
 
     static func analyse(_ data: Data) -> PhotoReading {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
@@ -121,7 +121,7 @@ enum PhotoCalibrator {
         }
 
         // The scene brightness these settings were right for.
-        let settingsEV = log2(n * n / t) - log2(iso / 100)
+        let settingsEV = Self.settingsEV(n: n, t: t, iso: iso)
         let program = (exif[kCGImagePropertyExifExposureProgram] as? NSNumber)?.intValue ?? 0
         if program >= 2 {
             // AUTO, P, A or S: the camera's own meter chose the exposure. Undo any exposure compensation.
@@ -138,6 +138,23 @@ enum PhotoCalibrator {
                             thumbnail: UIImage(cgImage: thumb))
     }
 
+    /// Scene EV at ISO 100 that a combination of settings exposes correctly.
+    static func settingsEV(n: Double, t: Double, iso: Double) -> Double {
+        log2(n * n / t) - log2(iso / 100)
+    }
+
+    /// Stops a photo is brighter (+) or darker (−) than a correct exposure, from its average linear luminance.
+    /// Clamped to ±5 stops: beyond that the picture is clipped and can't say more.
+    static func stops(fromMeanLuminance mean: Double) -> Double? {
+        guard mean > 0 else { return nil }
+        return min(max(log2(mean / target), -5), 5)
+    }
+
+    /// sRGB-encoded 0…1 value to linear light.
+    static func linear(_ c: Double) -> Double {
+        c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+    }
+
     private static func thumbnail(_ source: CGImageSource) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -147,7 +164,7 @@ enum PhotoCalibrator {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
-    private static func captureDate(_ exif: [CFString: Any]) -> Date? {
+    static func captureDate(_ exif: [CFString: Any]) -> Date? {
         guard let text = exif[kCGImagePropertyExifDateTimeOriginal] as? String else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -157,7 +174,7 @@ enum PhotoCalibrator {
     }
 
     /// "+10:00" → a fixed-offset time zone.
-    private static func timeZone(_ offset: String) -> TimeZone? {
+    static func timeZone(_ offset: String) -> TimeZone? {
         let parts = offset.dropFirst().split(separator: ":").compactMap { Int($0) }
         guard let sign = offset.first, sign == "+" || sign == "-", parts.count == 2 else { return nil }
         let seconds = (parts[0] * 3600 + parts[1] * 60) * (sign == "-" ? -1 : 1)
@@ -165,7 +182,7 @@ enum PhotoCalibrator {
     }
 
     /// Stops the photo is brighter (+) or darker (−) than a correct exposure, from its average linear brightness.
-    private static func brightnessError(_ image: CGImage) -> Double? {
+    static func brightnessError(_ image: CGImage) -> Double? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let w = image.width, h = image.height
         var pixels = [UInt8](repeating: 0, count: w * h * 4)
@@ -173,17 +190,12 @@ enum PhotoCalibrator {
                                   space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         var lut = [Double](repeating: 0, count: 256)
-        for i in 0..<256 {
-            let c = Double(i) / 255
-            lut[i] = c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-        }
+        for i in 0..<256 { lut[i] = linear(Double(i) / 255) }
         var sum = 0.0
         for p in stride(from: 0, to: pixels.count, by: 4) {
             sum += 0.2126 * lut[Int(pixels[p])] + 0.7152 * lut[Int(pixels[p + 1])] + 0.0722 * lut[Int(pixels[p + 2])]
         }
-        let mean = sum / Double(w * h)
-        guard mean > 0 else { return nil }
-        return min(max(log2(mean / target), -5), 5)
+        return stops(fromMeanLuminance: sum / Double(w * h))
     }
 }
 

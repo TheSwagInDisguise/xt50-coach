@@ -285,11 +285,17 @@ enum ExposureEngine {
             if t > target * 1.01 {
                 warnings.append("Not enough light for \(Scales.shutterLabel(target)) — fast movement may blur.")
             }
+            if t > longest * 1.01 {
+                warnings.append("Too dark even for 30 s at ISO \(Int(maxISO)) — the photo will come out dark.")
+            }
         } else if n > 11 {
             // Bright: avoid diffraction beyond f/11 and use an even faster shutter.
             n = 11
             t = max(fastest, time(n: n, iso: s, ev: ev))
             n = min(22, aperture(t: t, iso: s, ev: ev))
+            if time(n: n, iso: s, ev: ev) < fastest * 0.99 {
+                warnings.append("Too bright even at f/22 and 1/4000 — the photo will come out too light. Use an ND filter.")
+            }
         }
         return (n, t, s)
     }
@@ -303,11 +309,23 @@ enum ExposureEngine {
             t = time(n: n, iso: s, ev: ev)
             if t > longest {
                 s = min(maxISO, iso(n: n, t: longest, ev: ev))
-                t = min(longest, time(n: n, iso: s, ev: ev))
+                t = time(n: n, iso: s, ev: ev)
+                if t > longest * 1.01 {
+                    warnings.append("Too dark for 30 s even at ISO \(Int(maxISO)) — the photo will come out dark. For the night sky try Astro; otherwise add light.")
+                }
+                t = min(longest, t)
             }
         }
         if t < 1.0 / 60 {
             warnings.append("There's plenty of light — you don't really need a tripod here.")
+        }
+        if t < fastest {
+            // Very bright: close the aperture rather than overexpose.
+            n = min(22, aperture(t: fastest, iso: s, ev: ev))
+            t = time(n: n, iso: s, ev: ev)
+            if t < fastest * 0.99 {
+                warnings.append("Too bright even at f/22 and 1/4000 — the photo will come out too light. Use an ND filter.")
+            }
         }
         t = max(t, fastest)
         return (n, t, s)

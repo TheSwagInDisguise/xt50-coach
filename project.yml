@@ -26,4 +26,15 @@ targets:
         INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-    scheme: {}
+    scheme:
+      testTargets: [XT50CoachTests]
+  XT50CoachTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [XT50CoachTests]
+    dependencies:
+      - target: XT50Coach
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.xt50coach.tests
+        GENERATE_INFOPLIST_FILE: YES

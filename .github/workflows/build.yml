@@ -45,6 +45,9 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Run unit tests
+        run: scripts/test.sh
+
       - name: Build (no code signing)
         run: |
           set -o pipefail

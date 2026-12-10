@@ -6,3 +6,4 @@ Payload/
 xcuserdata/
 /build-sim/
 /screenshots/
+xcodebuild-test.log
