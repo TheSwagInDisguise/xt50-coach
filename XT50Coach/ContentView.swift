@@ -101,7 +101,7 @@ struct ContentView: View {
             switch modal {
             case .settings:
                 SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID) {
-                    modal = nil
+                    self.modal = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showCalibration = true }
                 }
                 .tint(Color.accentColor)
