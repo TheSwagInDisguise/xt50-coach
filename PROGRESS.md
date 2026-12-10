@@ -27,7 +27,7 @@
 
 ## In progress
 
-- Nothing queued.
+- 0.20.0 Equivalent exposures: other aperture/shutter pairs for the same light, with what each trades.
 
 ## Next
 

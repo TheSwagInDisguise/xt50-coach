@@ -466,6 +466,10 @@ struct ContentView: View {
                 DepthOfFieldCard(focal: zoomedLens.focal, aperture: p.rec.aperture, shot: shot)
                     .id("dof-\(shot.rawValue)")
             }
+
+            if shot != .astro && p.rec.flash == nil && !p.rec.ignoresMeter {
+                EquivalentExposuresCard(rec: p.rec, lens: zoomedLens, shot: shot).id("equivalents")
+            }
         }
 
         if let flash = p.rec.flash, !practiceMode || revealed {

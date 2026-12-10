@@ -2,6 +2,19 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.20.0 — Equivalent exposures (own choice)
+
+- **Why**: the app gives one answer, but manual shooting is about trading aperture against shutter speed for the
+  same light. Listing the other pairs at the same ISO, with what each trades (focus depth, shake, motion), turns
+  the suggestion into a lesson and helps when the user prefers a different look. Pure maths, no manual facts.
+- **Full-stop apertures** (f/1.4 … f/22) from the lens's widest at the current zoom, plus the suggested aperture if
+  it's between stops. Shutter = suggested × (N/N₀)², snapped to the ⅓-stop speeds; pairs needing faster than
+  1/4000 or longer than 30 s are left out rather than shown as impossible.
+- **Notes are deliberately short**: shallow focus (≤ f/2.8), deep focus (f/8–11), deepest/slightly softer
+  (f/16+, diffraction), tripod (slower than the hand-holding limit), motion may blur (Action slower than 1/500),
+  freezes motion (1/1000 or faster).
+- Not shown for flash (sync speed limits the shutter), Astro (star-trail limit) or when the meter is ignored.
+
 ## 0.19.0 — Depth of field and hyperfocal distance (own choice)
 
 - **Why this one**: the backlog's remaining items (white balance, drive/AF steps) need the owner's manual, which
