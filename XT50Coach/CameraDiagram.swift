@@ -7,12 +7,16 @@ struct CameraDiagram: View {
     var showsLegend = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    // Drawing space in millimetres. Top view: back edge at y≈10, lens toward +y. Rear view starts at y = rearY.
+    // Drawing space in millimetres. Top view: back edge at y≈10, lens toward +y, then mirrored when drawn (see
+    // `topMirror`) so the lens points up, away from the user, like the rear view seen from behind.
+    // Rear view starts at y = rearY.
     private static let minX: CGFloat = -12
     private static let maxX: CGFloat = 136
     private static let minY: CGFloat = -8
     private static let maxY: CGFloat = 204
     private static let rearY: CGFloat = 106
+    /// Top-view y coordinates are drawn at `topMirror - y`.
+    private static let topMirror: CGFloat = 92
 
     private enum Shape {
         case circle(CGPoint, CGFloat)
@@ -119,7 +123,13 @@ struct CameraDiagram: View {
 
     private func draw(in ctx: inout GraphicsContext, size: CGSize, pulse: Double) {
         let s = size.width / (Self.maxX - Self.minX)
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x - Self.minX) * s, y: (y - Self.minY) * s) }
+        func raw(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x - Self.minX) * s, y: (y - Self.minY) * s) }
+        // The top view (everything above the rear view) is mirrored vertically: lens up, back of the camera down.
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { y < Self.rearY - 6 ? raw(x, Self.topMirror - y) : raw(x, y) }
+        func screenRect(_ r: CGRect) -> CGRect {
+            let a = p(r.minX, r.minY), b = p(r.maxX, r.maxY)
+            return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+        }
         var pencil = Pencil()
         let wobble: CGFloat = 0.9
 
@@ -128,18 +138,18 @@ struct CameraDiagram: View {
         var gx = (Self.minX / 5).rounded(.up) * 5
         while gx <= Self.maxX {
             if Int(gx.rounded()) % 25 == 0 {
-                major.move(to: p(gx, Self.minY)); major.addLine(to: p(gx, Self.maxY))
+                major.move(to: raw(gx, Self.minY)); major.addLine(to: raw(gx, Self.maxY))
             } else {
-                minor.move(to: p(gx, Self.minY)); minor.addLine(to: p(gx, Self.maxY))
+                minor.move(to: raw(gx, Self.minY)); minor.addLine(to: raw(gx, Self.maxY))
             }
             gx += 5
         }
         var gy = (Self.minY / 5).rounded(.up) * 5
         while gy <= Self.maxY {
             if Int(gy.rounded()) % 25 == 0 {
-                major.move(to: p(Self.minX, gy)); major.addLine(to: p(Self.maxX, gy))
+                major.move(to: raw(Self.minX, gy)); major.addLine(to: raw(Self.maxX, gy))
             } else {
-                minor.move(to: p(Self.minX, gy)); minor.addLine(to: p(Self.maxX, gy))
+                minor.move(to: raw(Self.minX, gy)); minor.addLine(to: raw(Self.maxX, gy))
             }
             gy += 5
         }
@@ -215,7 +225,7 @@ struct CameraDiagram: View {
             let x = 34 + CGFloat(i) * 4.3
             line(p(x, 70), p(x + 2.4, 79), Theme.ink.opacity(0.7), 0.6, passes: 1, overshoot: 0.5)
         }
-        hatch(from: CGPoint(x: 2, y: 47), to: CGPoint(x: 26, y: 47), count: 9)    // shadow under body
+        hatch(from: CGPoint(x: 2, y: 44), to: CGPoint(x: 26, y: 44), count: 9, slant: -3)  // shadow in front of body
         let dimY: CGFloat = 92
         line(p(0, 45), p(0, dimY + 3), cons, 0.6, passes: 1, overshoot: 0)
         line(p(123.8, 51), p(123.8, dimY + 3), cons, 0.6, passes: 1, overshoot: 0)
@@ -277,7 +287,7 @@ struct CameraDiagram: View {
             case let .rect(rr):
                 anchor = CGPoint(x: rr.midX, y: rr.midY)
                 if on {
-                    ctx.fill(Path(CGRect(origin: p(rr.minX, rr.minY), size: CGSize(width: rr.width * s, height: rr.height * s))),
+                    ctx.fill(Path(screenRect(rr)),
                              with: .color(Theme.signal.opacity(0.18 + 0.2 * pulse)))
                     rect(rr, Theme.signal, 2.4)
                 } else {
