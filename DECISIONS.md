@@ -2,6 +2,20 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.12.1 — Focus steps per shot type
+
+- **Only what the app could verify.** The manual couldn't be reached from this environment, so the new steps use
+  only facts already in the app from earlier manual checks: the focus mode selector (front of the body, beside
+  the lens; S, C, M) and FACE/EYE DETECTION in the Q menu.
+  - Action: focus mode selector → C. Portrait: S plus "turn FACE/EYE DETECTION on" (the exact option names under
+    it weren't verified, so the step doesn't name one). Landscape, everyday, low light, night: S. Astro keeps M.
+- **Left out, to add once the manual can be checked:**
+  - Drive mode for action (continuous/burst: CL/CH names, where they're set, whether there's a DRIVE button) and
+    the DRIVE button on the camera drawing.
+  - Single-point AF for landscapes (AF MODE menu path and option names).
+  - Subject detection options for action.
+- Focus steps go after the exposure settings (shutter, aperture, ISO, metering) and before the self-timer.
+
 ## 0.12.0 — Custom lens
 
 - **Stored as JSON in UserDefaults** (`customLenses`), read through `@AppStorage` wherever lenses are listed so
