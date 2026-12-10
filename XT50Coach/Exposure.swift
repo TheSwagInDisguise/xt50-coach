@@ -157,6 +157,43 @@ enum ShotType: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - Action subjects
+
+/// How fast the subject moves sets the shutter speed an Action shot needs to freeze it.
+enum ActionSubject: String, CaseIterable, Identifiable {
+    case walking, kids, sport, fast
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .walking: return "People walking"
+        case .kids: return "Kids and pets playing"
+        case .sport: return "Running and sport"
+        case .fast: return "Cycling, cars, birds in flight"
+        }
+    }
+
+    /// The slowest shutter speed that freezes this kind of movement, in seconds.
+    var shutter: Double {
+        switch self {
+        case .walking: return 1.0 / 250
+        case .kids: return 1.0 / 500
+        case .sport: return 1.0 / 1000
+        case .fast: return 1.0 / 2000
+        }
+    }
+
+    var freezes: String {
+        switch self {
+        case .walking: return "people walking"
+        case .kids: return "kids and pets on the move"
+        case .sport: return "fast movement"
+        case .fast: return "very fast movement"
+        }
+    }
+}
+
 // MARK: - Engine
 
 struct Recommendation: Equatable {
@@ -204,7 +241,7 @@ enum ExposureEngine {
     static func aperture(t: Double, iso: Double, ev: Double) -> Double { sqrt(t * pow(2, ev + log2(iso / 100))) }
     static func iso(n: Double, t: Double, ev: Double) -> Double { 100 * n * n / (t * pow(2, ev)) }
 
-    static func recommend(ev: Double, shot: ShotType, lens: Lens) -> Recommendation {
+    static func recommend(ev: Double, shot: ShotType, lens: Lens, subject: ActionSubject = .sport) -> Recommendation {
         if shot == .astro { return astro(ev: ev, lens: lens) }
         // X-T50 has IBIS, so 1/(equivalent focal length) is a comfortable hand-holding limit.
         let handheld = 1.0 / (lens.focal * 1.5)
@@ -224,7 +261,7 @@ enum ExposureEngine {
             priority = "Depth of field first — keep near and far sharp"
             apertureWhy = "Around f/8 is the sharpest setting for most lenses and keeps the whole scene in focus."
         case .action:
-            (n, t, s) = shutterPriority(target: 1.0 / 1000, ev: ev, lens: lens, warnings: &warnings)
+            (n, t, s) = shutterPriority(target: subject.shutter, ev: ev, lens: lens, warnings: &warnings)
             priority = "Shutter speed first — freeze the motion"
             apertureWhy = "The aperture is whatever the light allows once the shutter is fast."
         case .everyday:
@@ -257,7 +294,7 @@ enum ExposureEngine {
 
         let shutterWhy: String
         switch shot {
-        case .action: shutterWhy = "\(Scales.shutterLabel(snappedT)) freezes fast movement."
+        case .action: shutterWhy = "\(Scales.shutterLabel(snappedT)) freezes \(subject.freezes)."
         case .night, .astro: shutterWhy = "\(Scales.shutterLabel(snappedT)) needs a tripod — use the 2s self-timer so pressing the button doesn't shake the camera."
         default:
             shutterWhy = snappedT <= handheld * 1.3

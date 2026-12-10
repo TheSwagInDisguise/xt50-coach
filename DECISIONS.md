@@ -2,6 +2,17 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.22.0 — What's moving? (own choice)
+
+- **Why**: Action always aimed for 1/1000, which needlessly raises ISO for people walking and is too slow for birds
+  or cars. Letting the user say what's moving makes the suggestion more accurate and teaches that the shutter speed
+  needed depends on the subject's speed.
+- **Speeds**: people walking 1/250, kids and pets 1/500, running and sport 1/1000 (the old default, kept as the
+  default), cycling/cars/birds in flight 1/2000. Common rule-of-thumb values; they're minimums: in bright light the
+  engine still goes faster rather than past f/11.
+- A small picker card under the readout for Action shots only (not with flash or an AI answer); the choice is
+  remembered. Practice scenes keep the default so their scores stay comparable.
+
 ## 0.21.0 — ND filter helper for landscapes (own choice)
 
 - **Why**: long exposures of water and clouds are one of the main reasons landscape photographers go fully manual,

@@ -79,3 +79,40 @@ struct EquivalentExposuresCard: View {
         .card()
     }
 }
+
+/// Action shots: what's moving sets the shutter speed.
+struct ActionSubjectPicker: View {
+    @Binding var subjectID: String
+
+    private var subject: ActionSubject { ActionSubject(rawValue: subjectID) ?? .sport }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("WHAT'S MOVING?").font(Theme.mono(11, .bold))
+                Text("Freeze it at \(Scales.shutterLabel(subject.shutter)) or faster")
+                    .font(Theme.mono(11))
+                    .foregroundStyle(Theme.inkMuted)
+            }
+            Spacer(minLength: 8)
+            Menu {
+                Picker("What's moving", selection: $subjectID) {
+                    ForEach(ActionSubject.allCases) { s in
+                        Text("\(s.title) · \(Scales.shutterLabel(s.shutter))").tag(s.rawValue)
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(subject.title).multilineTextAlignment(.trailing)
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                }
+                .font(Theme.mono(11, .bold))
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+            }
+            .accessibilityLabel("What's moving")
+            .accessibilityValue(subject.title)
+        }
+        .card()
+    }
+}

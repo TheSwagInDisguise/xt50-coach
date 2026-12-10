@@ -5,6 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var camera = CameraManager()
     @StateObject private var ai = AIAssistant()
+    @AppStorage("actionSubject") private var actionSubjectID = ActionSubject.sport.rawValue
     @AppStorage("lensID") private var lensID = Lens.all[0].id
     @AppStorage("lensConfirmed") private var lensConfirmed = false
     @AppStorage("customLenses") private var customLenses = ""
@@ -45,6 +46,7 @@ struct ContentView: View {
             set: { zoomPositions = ZoomMemory.storing($0, for: lens, in: zoomPositions) })
     }
     private var ev: Double? { lockedEV ?? camera.ev100 }
+    private var actionSubject: ActionSubject { ActionSubject(rawValue: actionSubjectID) ?? .sport }
     private var autoShot: ShotType { lockedShot ?? camera.detectedShot ?? .everyday }
     private var shot: ShotType { manualShot ?? autoShot }
     private var isLocked: Bool { lockedEV != nil }
@@ -82,7 +84,7 @@ struct ContentView: View {
 
     private func plan(ev: Double) -> Plan {
         var baseline = flashOn ? ExposureEngine.recommendFlash(ev: ev, shot: shot, lens: zoomedLens)
-                               : ExposureEngine.recommend(ev: ev, shot: shot, lens: zoomedLens)
+                               : ExposureEngine.recommend(ev: ev, shot: shot, lens: zoomedLens, subject: actionSubject)
         // A spot reading only matches the X-T50's meter if the camera spot-meters too.
         if spotMetered && !flashOn && !baseline.ignoresMeter && baseline.metering == nil {
             baseline.metering = "Spot"
@@ -427,6 +429,10 @@ struct ContentView: View {
         ReadoutHeader(rec: p.rec, hidden: practiceMode && !revealed, fromAI: p.aiActive)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
 
+        if shot == .action && !flashOn && !p.aiActive {
+            ActionSubjectPicker(subjectID: $actionSubjectID).id("subject")
+        }
+
         if practiceMode {
             QuizView(answer: p.baseline, lens: zoomedLens, revealed: $revealed).id("results")
         }
@@ -528,6 +534,7 @@ struct ContentView: View {
             lensID = Lens.all[0].id
             zoomPositions = ""
             customLenses = ""
+            actionSubjectID = defaults.string(forKey: "demoSubject") ?? ActionSubject.sport.rawValue
             if defaults.bool(forKey: "demoCustomLens") {
                 let demo = CustomLens(id: "custom-demo", name: "Viltrox 75mm f/1.2", shortest: 75, longest: 75,
                                       widest: 1.2, widestTele: 1.2, hasRing: true)
