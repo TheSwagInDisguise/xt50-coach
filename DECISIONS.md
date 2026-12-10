@@ -2,6 +2,20 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.16.0 — Shot journal
+
+- **Saved on Hold** (on by default; Settings → Shot journal → "Save when I tap Hold"): the suggested settings,
+  shot type, EV, lens (with zoom position), flash role, whether it was spot-metered, the time, and a phone
+  snapshot. Not in practice mode. Alternative: a separate Save button. The panel has no room for another button,
+  and Hold is already the "this is the scene I'm about to shoot" moment.
+- **Storage**: JSON index plus JPEG files in Application Support/Journal, the same pattern as calibration
+  references. On device only.
+- **Pairing with X-T50 photos** reuses the calibration rule: each photo goes with the latest entry before it
+  (a minute of clock slack), limited to 12 hours so a photo from the next day doesn't attach to last night's entry.
+  Single entries can be paired by hand from the detail screen. Each pairing runs the Review a shot analysis, so
+  the journal shows how far over/under the photo came out and how far the settings used were from the suggestion.
+- A short "SAVED TO JOURNAL ›" tag appears over the viewfinder after Hold; tapping it opens the journal.
+
 ## 0.15.0 — Accessibility pass
 
 - **VoiceOver**: the orange readout reads as one sentence ("Aperture f/8, shutter 1/250, ISO 125. Light EV 14.0.
