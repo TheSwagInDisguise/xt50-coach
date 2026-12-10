@@ -100,7 +100,9 @@ struct DepthOfFieldCard: View {
                     .font(.callout)
                     .foregroundStyle(Theme.inkMuted)
             } else if shot == .portrait {
-                Text("A shallow zone keeps your subject sharp and softens the background. Focus on the nearest eye.")
+                Text("A shallow zone keeps your subject sharp and softens the background. Focus on the nearest eye."
+                     + (limits.far.map { $0 - limits.near > 1 } ?? true
+                        ? " This zone is deep: zoom in or step closer for a softer background." : ""))
                     .font(.callout)
                     .foregroundStyle(Theme.inkMuted)
             } else {

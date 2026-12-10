@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.19.0 | Depth of field card: sharp zone at a chosen subject distance on a distance scale; hyperfocal tip for landscapes; zoom-in hint for deep portrait zones |
 | 0.18.1 | Fix: indoor practice scenes (café, window portrait) get an indoor illustration instead of the outdoor ones; README screenshots for the journal, bracketing and practice scenes |
 | 0.18.0 | Practice without the camera: ten illustrated scenes with fixed EV, a score per scene and a running total |
 | 0.17.0 | Bracketing helper: measures scene contrast; in high contrast suggests a ±2 stop manual bracket with the shutter speed. Fix: at accessibility text sizes the drawing legend goes to one column and the coach readout is capped |
@@ -26,7 +27,7 @@
 
 ## In progress
 
-- 0.19.0 Depth of field card: near/far sharp limits at a chosen subject distance; hyperfocal tip for landscapes.
+- Nothing queued.
 
 ## Next
 
