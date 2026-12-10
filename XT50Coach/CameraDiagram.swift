@@ -5,6 +5,7 @@ import SwiftUI
 struct CameraDiagram: View {
     let highlight: CameraControl?
     var showsLegend = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // Drawing space in millimetres. Top view: back edge at y≈10, lens toward +y. Rear view starts at y = rearY.
     private static let minX: CGFloat = -12
@@ -60,17 +61,23 @@ struct CameraDiagram: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-                let phase = (sin(timeline.date.timeIntervalSinceReferenceDate * 3.5) + 1) / 2
+            // Reduce Motion: a steady highlight instead of the pulse.
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+                let phase = reduceMotion ? 1 : (sin(timeline.date.timeIntervalSinceReferenceDate * 3.5) + 1) / 2
                 Canvas { ctx, size in draw(in: &ctx, size: size, pulse: phase) }
             }
             .aspectRatio((Self.maxX - Self.minX) / (Self.maxY - Self.minY), contentMode: .fit)
             .background(Theme.paper)
             .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
-            .accessibilityLabel("Sketch of the X-T50 with the current control highlighted")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(highlightName.map { "Sketch of the X-T50. Highlighted: \($0)" } ?? "Sketch of the X-T50")
 
             if showsLegend { legend }
         }
+    }
+
+    private var highlightName: String? {
+        Self.parts.first { $0.control != nil && $0.control == highlight }?.name
     }
 
     private var legend: some View {

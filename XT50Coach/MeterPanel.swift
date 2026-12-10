@@ -14,6 +14,7 @@ struct MeterPanel: View {
     let fromAI: Bool
     let onOpen: (CameraControl?) -> Void
     @AppStorage("customLenses") private var customLenses = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 14) {
@@ -74,7 +75,7 @@ struct MeterPanel: View {
                 ApertureStrip(aperture: show ? rec?.aperture : nil, widest: lens.widest(at: focal), hasRing: lens.hasRing)
             }
             .buttonStyle(PressDimStyle())
-            .animation(.spring(response: 0.55, dampingFraction: 0.8), value: rec?.aperture)
+            .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.8), value: rec?.aperture)
 
             HStack(alignment: .bottom, spacing: 12) {
                 Button { onOpen(.qButton) } label: {
@@ -146,12 +147,23 @@ struct ReadoutSlab: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(Theme.signal)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
         .overlay(alignment: .topTrailing) {
             Image(systemName: "chevron.up")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(Theme.onSignal.opacity(0.6))
                 .padding(6)
         }
+    }
+
+    private var accessibilityText: String {
+        guard let rec else { return "Metering" }
+        let settings = hidden
+            ? "Settings hidden for practice"
+            : "Aperture \(Scales.apertureLabel(rec.aperture)), shutter \(Scales.shutterLabel(rec.shutter)), ISO \(rec.iso)"
+        let light = ev.map { String(format: "Light EV %.1f", $0) } ?? ""
+        return [settings, light, fromAI ? "Suggested by AI" : modeTitle].filter { !$0.isEmpty }.joined(separator: ". ")
     }
 
     private func cell(_ value: String?, _ label: String) -> some View {
@@ -238,6 +250,7 @@ struct DialView: View {
     let diameter: CGFloat
     let caption: String
     let note: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let count = Double(dial.labels.count)
@@ -247,7 +260,7 @@ struct DialView: View {
                 Canvas { ctx, size in draw(&ctx, size: size) }
                     .frame(width: diameter, height: diameter)
                     .rotationEffect(.degrees(-(position ?? 0) * step))
-                    .animation(.spring(response: 0.55, dampingFraction: 0.75), value: position)
+                    .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.75), value: position)
                 // Fixed index mark at 12 o'clock.
                 Rectangle()
                     .fill(position == nil ? Theme.inkMuted : Theme.signal)
@@ -403,6 +416,9 @@ struct PanelButton: View {
         }
         .frame(minWidth: 50)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(caption.capitalized)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 

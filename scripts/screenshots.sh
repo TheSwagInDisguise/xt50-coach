@@ -54,3 +54,7 @@ shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -d
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium
 xcrun simctl ui "$UDID" appearance light
+xcrun simctl ui "$UDID" content_size accessibility-large || true
+shot 23-large-text       -demoShot landscape -demoEV 14
+shot 24-large-text-steps -demoShot portrait -demoEV 12 -demoDetent large -demoStep apertureRing
+xcrun simctl ui "$UDID" content_size large || true

@@ -92,7 +92,9 @@ struct ContentView: View {
         let current = ev.map { plan(ev: $0) }
         VStack(spacing: 0) {
             viewfinder
-                .overlay(alignment: .top) { statusBar.padding(.horizontal, 16).padding(.top, 58) }
+                .overlay(alignment: .top) {
+                    statusBar.padding(.horizontal, 16).padding(.top, 58).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                }
                 .overlay {
                     if camera.permissionDenied {
                         Label("Camera access is off. Turn it on in Settings → X-T50 Coach → Camera.",
@@ -267,6 +269,8 @@ struct ContentView: View {
         .padding(.horizontal, 18)
         .padding(.top, 8)
         .padding(.bottom, 4)
+        // The panel is a fixed instrument layout; the coach sheet and Settings take the largest sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .background(Theme.ground)
         .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
         .contentShape(Rectangle())
@@ -671,7 +675,17 @@ struct StepRow: View {
         .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
         .contentShape(.rect)
         .onTapGesture(perform: onTap)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(number): \(step.title)")
+        .accessibilityValue(step.detail)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityHint("Highlights this control on the drawing")
+        .accessibilityAction { onTap() }
+        .accessibilityActions {
+            if let link = step.link {
+                Button("Open in the manual") { onManual(link.url) }
+            }
+        }
     }
 }
 
