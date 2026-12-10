@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.11.0 — Zoom position
+
+- **Model a zoom as "this lens at X mm"** (`Lens.at(_:)`): a copy whose focal length, star-trail focal length and
+  widest aperture all follow the zoom position, so the engine needs no new parameters and every existing rule
+  (hand-holding 1/(focal × 1.5), the 300-rule for stars, wide-open apertures) just works. The original range is
+  kept in `zoomRange` so Astro can still say "zoom out to 16mm".
+- **Widest aperture between the ends**: interpolated on a log scale of focal length, then rounded to the next
+  narrower ⅓ stop so the app never asks for an aperture the lens can't reach; the long end returns the printed
+  value exactly (e.g. f/4.8 on the XF 16-50mm). Alternative: per-lens tables of the real values at each focal
+  length. Those aren't printed on the lenses or in the X-T50 manual, so interpolation it is.
+- **In-between apertures are settable** (`Lens.settableApertures` = wide open + the ⅓-stop scale), and the aperture
+  strip places them between their neighbours instead of jumping to f/5.6.
+- **Zoom positions offered**: both ends plus common marks (18, 23, 27, 35, 50, 70, 100, 135, 200mm) inside the
+  range. A free slider was the alternative; discrete marks match what people read off the zoom ring.
+- **Remembered per lens** in one `@AppStorage` string (`lensID=focal;…`); a new zoom starts at its wide end.
+- The AI request still describes the whole lens (AI code is out of scope for changes).
+
 ## 0.10.0 — Tap to meter
 
 - **The iPhone does the spot metering**: a tap sets `exposurePointOfInterest` (converted with the preview layer's

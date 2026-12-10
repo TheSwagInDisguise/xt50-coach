@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.11.0 | Zoom position for zoom lenses: focal length drives the hand-holding limit, star-trail limit and widest aperture; remembered per lens |
 | 0.10.0 | Tap to meter: tap the viewfinder to spot-meter with the iPhone (square marker; tap it or Hold to reset); suggests SPOT metering on the camera |
 | 0.9.0 | Unit tests (XT50CoachTests) run in CI before every build: exposure engine, camera steps, photo calibration maths. Night and Action now warn at the extremes instead of silently mis-exposing |
 | 0.8.2 | Calibration: no time limit, choose the matching snapshot by hand |
@@ -16,18 +17,14 @@
 
 ## In progress
 
-- Built and queued locally, released one at a time: zoom position (0.11.0), custom lens (0.12.0), focus steps
-  (0.12.1), review a shot (0.13.0).
+Drafted and committed locally, released one at a time as each passes CI (compile + tests + screenshots):
 
-## Next (backlog order)
+- 0.12.0 Custom lens · 0.12.1 Focus steps per shot type · 0.13.0 Review a shot · 0.14.0 First-run walkthrough
+- 0.15.0 Accessibility pass · 0.16.0 Shot journal · 0.17.0 Bracketing helper · 0.18.0 Practice without the camera
 
-1. Zoom position for zoom lenses
-2. Custom lens
-3. Focus and drive steps per shot type
-4. White balance suggestion
-5. Review a shot
-6. First-run walkthrough
-7. Accessibility pass
-8. Shot journal
-9. Exposure bracketing helper
-10. Practice without the camera
+## Next
+
+- White balance suggestion (backlog 5): blocked. Needs WB menu paths from the owner's manual, which can't be
+  reached from this environment (see DECISIONS.md). Not started.
+- Drive mode and single-point AF steps (rest of backlog 4): blocked for the same reason.
+- After the backlog: own choices, logged in DECISIONS.md before starting.
