@@ -59,6 +59,8 @@ shot 30-depth-portrait  -demoShot portrait -demoManualShot portrait -demoEV 12 -
 shot 31-equivalents     -demoShot landscape -demoEV 14 -demoDetent large -demoScroll equivalents
 shot 32-nd-filter       -demoShot landscape -demoEV 14 -demoDetent large -demoScroll nd
 shot 33-action-subject  -demoShot action -demoManualShot action -demoEV 12 -demoSubject walking -demoDetent large
+shot 34-read-the-light  -demoShot everyday -demoEV 12 -demoLightDrill YES -demoLightScene 4
+shot 35-light-result    -demoShot everyday -demoEV 12 -demoLightDrill YES -demoLightScene 6 -demoLightGuess 3
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium

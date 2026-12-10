@@ -2,6 +2,16 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.23.0 — Read the light (own choice)
+
+- **Why**: shooting manually means judging the light before the meter confirms it. The practice scenes already
+  have fixed light levels, so a second drill asks only "how bright is it?" and then teaches the Sunny 16 rule with
+  that scene's numbers.
+- **Seven bands** from bright sun (EV 14–16) to moonlight (below EV 0), the same thresholds as the auto monitor's
+  light description, with names that cover indoor and outdoor scenes (a city at blue hour and a dim room share a
+  band). 10 points for the right band, 5 for a neighbour; best total stored.
+- The EV badge is hidden in this drill; the scene text still gives the cues a photographer would use.
+
 ## 0.22.0 — What's moving? (own choice)
 
 - **Why**: Action always aimed for 1/1000, which needlessly raises ISO for people walking and is too slow for birds
