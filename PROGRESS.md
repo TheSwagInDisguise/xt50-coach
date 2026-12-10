@@ -4,7 +4,8 @@
 
 | Version | Features |
 |---|---|
-| 0.17.0 | Bracketing helper: measures scene contrast; in high contrast suggests a ±2 stop manual bracket with the shutter speed |
+| 0.18.0 | Practice without the camera: ten illustrated scenes with fixed EV, a score per scene and a running total |
+| 0.17.0 | Bracketing helper: measures scene contrast; in high contrast suggests a ±2 stop manual bracket with the shutter speed. Fix: at accessibility text sizes the drawing legend goes to one column and the coach readout is capped |
 | 0.16.0 | Shot journal: Hold saves the suggestion, scene type, time and phone snapshot; browse on device; pair X-T50 photos by time |
 | 0.15.0 | Accessibility: VoiceOver labels for the readout, dials, steps and buttons; Reduce Motion stops dial springs and the drawing pulse; large-text screenshots. Fix: stray separators on the Review a shot cards |
 | 0.14.0 | First-run walkthrough: four cards (auto mode lever, panel and dials, tap for steps, Hold) ending with the lens picker; reopen from Settings |
@@ -24,9 +25,7 @@
 
 ## In progress
 
-Drafted and committed locally, released one at a time as each passes CI (compile + tests + screenshots):
-
-- 0.18.0 Practice without the camera
+- Nothing queued beyond the releases above.
 
 ## Next
 

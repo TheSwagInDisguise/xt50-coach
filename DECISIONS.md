@@ -2,6 +2,17 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.18.0 — Practice without the camera
+
+- **Ten fixed scenes** covering every shot type, each with an illustration (the demo scene artwork), a sentence of
+  context and a fixed EV; the answer is the engine's suggestion for the lens currently selected (at its zoom).
+- **Score out of 100 per scene**: 60 for overall brightness (falls to 0 at 2 stops off) and 40 for the setting
+  that matters most for that shot type (aperture for portrait/landscape/everyday/low light, shutter for
+  action/astro, ISO for night): full marks within ⅔ stop, half within 1⅓. Brightness alone isn't enough: f/8 for
+  a portrait at the right exposure is still the wrong photo.
+- Reuses the practice-mode quiz (pickers and per-setting feedback); a running total and a best score (stored).
+- Opened from the practice-mode card in the coach sheet.
+
 ## 0.17.0 — Bracketing helper
 
 - **Contrast from the phone's frame**: once a second, the 2nd and 98th percentiles of the luma plane (video range
