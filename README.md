@@ -65,8 +65,8 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/13-flash.png" width="250"> | <img src="docs/screenshots/14-flash-steps.png" width="250"> | <img src="docs/screenshots/16-spot-meter.png" width="250"> |
 | **Zoom position** | **Your own lens** | **Adding a lens** |
 | <img src="docs/screenshots/17-zoom.png" width="250"> | <img src="docs/screenshots/18-custom-lens.png" width="250"> | <img src="docs/screenshots/19-lens-editor.png" width="250"> |
-| **Review a shot** | | |
-| <img src="docs/screenshots/20-review-shot.png" width="250"> | | |
+| **Review a shot** | **First-run walkthrough** | |
+| <img src="docs/screenshots/20-review-shot.png" width="250"> | <img src="docs/screenshots/21-walkthrough.png" width="250"> | |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 
