@@ -7,17 +7,18 @@ struct PracticeScenario: Identifiable, Equatable {
     let detail: String
     let shot: ShotType
     let ev: Double
+    var indoor = false
 
     static let all: [PracticeScenario] = [
         .init(id: 1, title: "Mountain lake at midday", detail: "Bright sun, everything from the rocks at your feet to the peaks should be sharp.", shot: .landscape, ev: 15),
         .init(id: 2, title: "Friend in open shade", detail: "Under a tree on a sunny day. You want them sharp and the background soft.", shot: .portrait, ev: 12),
-        .init(id: 3, title: "Football on an overcast day", detail: "Players sprinting across the pitch. Freeze them.", shot: .action, ev: 12),
+        .init(id: 3, title: "Football in late-afternoon sun", detail: "Players sprinting across the pitch. Freeze them.", shot: .action, ev: 12),
         .init(id: 4, title: "Street market, cloudy", detail: "Stalls and passers-by; you're walking and shooting quickly.", shot: .everyday, ev: 11),
-        .init(id: 5, title: "Café interior", detail: "Warm lamps, no tripod, a friend across the table.", shot: .lowLight, ev: 6),
+        .init(id: 5, title: "Café interior", detail: "Warm lamps, no tripod, a friend across the table.", shot: .lowLight, ev: 6, indoor: true),
         .init(id: 6, title: "City skyline after dusk", detail: "Camera on a tripod, the buildings lit up against a deep blue sky.", shot: .night, ev: 4),
         .init(id: 7, title: "Milky Way, no moon", detail: "Far from town on a clear night. Tripod, widest lens setting.", shot: .astro, ev: -6),
         .init(id: 8, title: "Dog on a sunny beach", detail: "Sand, sea and a dog chasing a ball at full speed.", shot: .action, ev: 15),
-        .init(id: 9, title: "Portrait by a window", detail: "Soft daylight from the side, indoors.", shot: .portrait, ev: 8),
+        .init(id: 9, title: "Portrait by a window", detail: "Soft daylight from the side, indoors.", shot: .portrait, ev: 8, indoor: true),
         .init(id: 10, title: "Forest trail under the canopy", detail: "Dappled, dim light between the trees. Hand-held.", shot: .landscape, ev: 9),
     ]
 }
@@ -114,7 +115,7 @@ struct PracticeDrillView: View {
 
     private var sceneCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DemoSceneView(shot: scenario.shot)
+            DemoSceneView(shot: scenario.shot, indoor: scenario.indoor)
                 .frame(height: 170)
                 .clipped()
                 .overlay(alignment: .topLeading) {

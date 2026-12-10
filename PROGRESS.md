@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.18.1 | Fix: indoor practice scenes (café, window portrait) get an indoor illustration instead of the outdoor ones; README screenshots for the journal, bracketing and practice scenes |
 | 0.18.0 | Practice without the camera: ten illustrated scenes with fixed EV, a score per scene and a running total |
 | 0.17.0 | Bracketing helper: measures scene contrast; in high contrast suggests a ±2 stop manual bracket with the shutter speed. Fix: at accessibility text sizes the drawing legend goes to one column and the coach readout is capped |
 | 0.16.0 | Shot journal: Hold saves the suggestion, scene type, time and phone snapshot; browse on device; pair X-T50 photos by time |

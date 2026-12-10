@@ -3,11 +3,17 @@ import SwiftUI
 /// Illustrated stand-in for the camera feed, used in the Simulator and for screenshots.
 struct DemoSceneView: View {
     let shot: ShotType
+    /// Practice scenes only: an indoor room (lamps for low light, a window for a portrait).
+    var indoor = false
 
     var body: some View {
         Canvas { ctx, size in
             let w = size.width
             let h = size.height
+            if indoor {
+                Self.drawRoom(ctx, w: w, h: h, window: shot != .lowLight)
+                return
+            }
             let astro = shot == .astro
             let dark = shot == .night || shot == .lowLight || astro
 
@@ -112,6 +118,55 @@ struct DemoSceneView: View {
             case .landscape, .night, .astro:
                 break
             }
+        }
+    }
+
+    private static func drawRoom(_ ctx: GraphicsContext, w: CGFloat, h: CGFloat, window: Bool) {
+        let wall = window
+            ? Gradient(colors: [Color(red: 0.80, green: 0.78, blue: 0.74), Color(red: 0.62, green: 0.60, blue: 0.57)])
+            : Gradient(colors: [Color(red: 0.24, green: 0.15, blue: 0.09), Color(red: 0.12, green: 0.07, blue: 0.04)])
+        ctx.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)),
+                 with: .linearGradient(wall, startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+        if window {
+            // Daylight window on the left, lighting the subject from the side.
+            let frame = CGRect(x: w * 0.06, y: h * 0.10, width: w * 0.26, height: h * 0.62)
+            ctx.fill(Path(frame), with: .color(Color(red: 0.86, green: 0.93, blue: 1.0)))
+            ctx.stroke(Path(frame), with: .color(Color(white: 0.35)), lineWidth: 3)
+            var bars = Path()
+            bars.move(to: CGPoint(x: frame.midX, y: frame.minY)); bars.addLine(to: CGPoint(x: frame.midX, y: frame.maxY))
+            bars.move(to: CGPoint(x: frame.minX, y: frame.midY)); bars.addLine(to: CGPoint(x: frame.maxX, y: frame.midY))
+            ctx.stroke(bars, with: .color(Color(white: 0.35)), lineWidth: 2)
+        } else {
+            // Two warm pendant lamps with a glow.
+            for x in [w * 0.22, w * 0.80] {
+                var glow = ctx
+                glow.addFilter(.blur(radius: h * 0.10))
+                glow.fill(Path(ellipseIn: CGRect(x: x - h * 0.18, y: h * 0.10, width: h * 0.36, height: h * 0.36)),
+                          with: .color(Color(red: 1, green: 0.72, blue: 0.35).opacity(0.75)))
+                var cord = Path()
+                cord.move(to: CGPoint(x: x, y: 0)); cord.addLine(to: CGPoint(x: x, y: h * 0.20))
+                ctx.stroke(cord, with: .color(.black.opacity(0.6)), lineWidth: 1.5)
+                ctx.fill(Path(ellipseIn: CGRect(x: x - h * 0.06, y: h * 0.20, width: h * 0.12, height: h * 0.12)),
+                         with: .color(Color(red: 1, green: 0.86, blue: 0.55)))
+            }
+        }
+        // The person across the table.
+        let skin = window ? Color(red: 0.86, green: 0.66, blue: 0.52) : Color(red: 0.62, green: 0.42, blue: 0.30)
+        let top = window ? Color(red: 0.20, green: 0.27, blue: 0.40) : Color(red: 0.16, green: 0.18, blue: 0.24)
+        var torso = Path()
+        torso.addRoundedRect(in: CGRect(x: w * 0.5 - h * 0.26, y: h * 0.58, width: h * 0.52, height: h * 0.5),
+                            cornerSize: CGSize(width: h * 0.16, height: h * 0.16))
+        ctx.fill(torso, with: .color(top))
+        ctx.fill(Path(ellipseIn: CGRect(x: w * 0.5 - h * 0.13, y: h * 0.26, width: h * 0.26, height: h * 0.33)),
+                 with: .color(skin))
+        ctx.fill(Path(ellipseIn: CGRect(x: w * 0.5 - h * 0.14, y: h * 0.22, width: h * 0.28, height: h * 0.15)),
+                 with: .color(Color(red: 0.22, green: 0.14, blue: 0.10)))
+        // Table edge.
+        let table = window ? Color(red: 0.55, green: 0.42, blue: 0.30) : Color(red: 0.30, green: 0.18, blue: 0.10)
+        ctx.fill(Path(CGRect(x: 0, y: h * 0.84, width: w, height: h * 0.16)), with: .color(table))
+        if !window {
+            ctx.fill(Path(ellipseIn: CGRect(x: w * 0.30, y: h * 0.80, width: h * 0.14, height: h * 0.07)),
+                     with: .color(Color(white: 0.92)))
         }
     }
 }
