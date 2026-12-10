@@ -57,16 +57,6 @@ struct ContentView: View {
             switch self {
             case .settings: return "settings"
             case .lensEditor: return "lensEditor"
-            case .walkthrough:
-                WalkthroughView {
-                    walkthroughSeen = true
-                    self.modal = nil
-                    // The walkthrough ends with the lens question.
-                    if !CameraManager.isDemo {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.modal = .lens }
-                    }
-                }
-                .interactiveDismissDisabled()
             case .review: return "review"
             case .walkthrough: return "walkthrough"
             case .lens: return "lens"
@@ -153,6 +143,16 @@ struct ContentView: View {
             case .review:
                 // Screenshots only: Settings → Review a shot with a built-in example.
                 NavigationStack { ShotReviewView(demo: .demo()) }
+            case .walkthrough:
+                WalkthroughView {
+                    walkthroughSeen = true
+                    self.modal = nil
+                    // The walkthrough ends with the lens question.
+                    if !CameraManager.isDemo {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.modal = .lens }
+                    }
+                }
+                .interactiveDismissDisabled()
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
