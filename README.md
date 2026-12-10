@@ -10,7 +10,7 @@ An iPhone app that teaches you how to shoot in full manual on a Fujifilm X-T50.
 
 Point your phone at what you want to photograph. The viewfinder fills the top of the screen; underneath sits an instrument panel with the suggested settings on an orange readout and the camera's own controls drawn as dials (aperture ring, ISO, shutter speed dial) turned to the right positions. Tap the readout or a dial, or swipe the panel up, for step-by-step instructions on setting that control on the camera. The app:
 
-1. **Meters the light**: it reads the exposure the iPhone camera picks and converts it to a scene brightness (EV).
+1. **Meters the light**: it reads the exposure the iPhone camera picks and converts it to a scene brightness (EV). **Tap the viewfinder to spot-meter** a face, a bright sky or a dark doorway: a square marker shows the spot, and the steps suggest SPOT metering on the X-T50 so its exposure scale agrees. Tap the marker to go back to the whole frame; **Hold** keeps the spot reading.
 2. **Full Auto** watches the scene with Apple's on-device Vision framework and shows what it sees: brightness, faces and recognised objects. It picks the shot type (portrait, landscape, action, everyday, low light, night or astro), switching only after it has seen the same thing a few times in a row so it doesn't flicker. You can also pick the type yourself.
 3. **Suggests aperture, shutter speed and ISO**, and explains which one matters most for that kind of shot and why. Night-time shooting has three separate modes:
    - **Low light**: handheld, wide open, ISO as high as needed.
@@ -53,8 +53,8 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/07-ask-claude.png" width="250"> | <img src="docs/screenshots/11-ask-gemini.png" width="250"> | <img src="docs/screenshots/03-practice-mode.png" width="250"> |
 | **Manual and setup checklist** | **Searching the manual** | **Settings** |
 | <img src="docs/screenshots/10-manual.png" width="250"> | <img src="docs/screenshots/12-manual-search.png" width="250"> | <img src="docs/screenshots/05-settings.png" width="250"> |
-| **Built-in flash** | **Flash setup steps** | |
-| <img src="docs/screenshots/13-flash.png" width="250"> | <img src="docs/screenshots/14-flash-steps.png" width="250"> | |
+| **Built-in flash** | **Flash setup steps** | **Tap to meter** |
+| <img src="docs/screenshots/13-flash.png" width="250"> | <img src="docs/screenshots/14-flash-steps.png" width="250"> | <img src="docs/screenshots/16-spot-meter.png" width="250"> |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 

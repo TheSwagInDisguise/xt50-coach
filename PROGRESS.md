@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.10.0 | Tap to meter: tap the viewfinder to spot-meter with the iPhone (square marker; tap it or Hold to reset); suggests SPOT metering on the camera |
 | 0.9.0 | Unit tests (XT50CoachTests) run in CI before every build: exposure engine, camera steps, photo calibration maths. Night and Action now warn at the extremes instead of silently mis-exposing |
 | 0.8.2 | Calibration: no time limit, choose the matching snapshot by hand |
 | 0.8.1 | Fix shadowed modal in the settings sheet |
@@ -15,7 +16,8 @@
 
 ## In progress
 
-- **0.10.0 — Tap to meter.** Tap the viewfinder to spot-meter with the iPhone; square marker; tap it or Hold to reset.
+- Built and queued locally, released one at a time: zoom position (0.11.0), custom lens (0.12.0), focus steps
+  (0.12.1), review a shot (0.13.0).
 
 ## Next (backlog order)
 
