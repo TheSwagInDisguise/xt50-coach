@@ -2,6 +2,19 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.17.0 — Bracketing helper
+
+- **Contrast from the phone's frame**: once a second, the 2nd and 98th percentiles of the luma plane (video range
+  expanded, gamma ≈ 2.2 to linear, darkest floored at 4/255) give the scene's spread in stops. At 8 stops or more
+  the app calls it high contrast. The threshold is a starting point: the phone's own exposure and tone curve
+  compress what it sees, so it may need tuning against real scenes; it's one constant (`Bracketing.highContrast`).
+- **Manual bracket, not the camera's AE BKT**: the manual couldn't be reached to verify the X-T50's bracketing
+  menu path and options, so the app suggests three frames changed with the shutter speed dial and rear command dial
+  (controls already in the steps): as set, −2 and +2 stops. Shutter only keeps depth of field the same; where the
+  shutter runs out (1/4000 s, 30 s) the ISO takes up the rest. To add once verified: the camera's own BKT setting.
+- Shown as a step before the final "half-press and check" (not for flash or Astro), and "HIGH CONTRAST · BRACKET"
+  in the status bar. Hold keeps the contrast reading with the light reading.
+
 ## 0.16.0 — Shot journal
 
 - **Saved on Hold** (on by default; Settings → Shot journal → "Save when I tap Hold"): the suggested settings,
