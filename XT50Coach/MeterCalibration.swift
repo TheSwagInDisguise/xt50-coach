@@ -63,11 +63,11 @@ final class CalibrationStore: ObservableObject {
         (references.firstIndex(of: ref) ?? 0) + 1
     }
 
-    /// The latest reference captured before a photo, within half an hour.
-    /// A minute of slack allows for the camera's clock being slightly off.
+    /// Suggested match for a photo: the latest reference captured before it (any time earlier).
+    /// A minute of slack allows for the camera's clock being slightly off. The user can change it.
     func reference(for photoDate: Date) -> Reference? {
         references
-            .filter { $0.date <= photoDate.addingTimeInterval(60) && photoDate.timeIntervalSince($0.date) <= 1800 }
+            .filter { $0.date <= photoDate.addingTimeInterval(60) }
             .max { $0.date < $1.date }
     }
 
@@ -250,7 +250,7 @@ struct CalibrationModeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 instruction(1, "Aim the phone at what you're about to photograph and tap Capture.")
                 instruction(2, "Take that shot on the X-T50 with the auto mode lever at AUTO, whenever you're ready. The framing only needs to be close.")
-                instruction(3, "Repeat in a few kinds of light, then copy the photos over with XApp and tap Compare.")
+                instruction(3, "Repeat in a few kinds of light. Captures are kept, so copy the photos over whenever suits you and match them up in Compare.")
             }
 
             HStack(spacing: 16) {
@@ -356,8 +356,10 @@ struct CalibrationView: View {
     struct Pair: Identifiable {
         let id = UUID()
         let photo: PhotoReading
-        let reference: CalibrationStore.Reference?
+        var reference: CalibrationStore.Reference?
         var include: Bool
+        /// The user picked the reference rather than accepting the suggestion.
+        var chosen = false
         var offset: Double? {
             guard let ev = photo.ev, let reference else { return nil }
             return ev - reference.ev
@@ -407,7 +409,7 @@ struct CalibrationView: View {
                 }
                 Text(store.references.isEmpty
                      ? "No references yet. In calibration mode, capture the scene with the phone, then take the same shot on the X-T50."
-                     : "\(store.references.count) reference\(store.references.count == 1 ? "" : "s") captured. Choose the X-T50 photos you took after them; each is paired with the latest reference before it.")
+                     : "\(store.references.count) reference\(store.references.count == 1 ? "" : "s") captured. Choose the X-T50 photos you took of them. Each is matched to the latest snapshot before it; tap a snapshot to pick a different one.")
                     .font(.footnote)
                     .foregroundStyle(Theme.inkMuted)
                 PhotosPicker(selection: $picked, maxSelectionCount: 50, matching: .images, preferredItemEncoding: .current) {
@@ -489,15 +491,21 @@ struct CalibrationView: View {
 }
 
 /// Phone reference and X-T50 photo side by side, with the difference and an include switch.
+/// Tapping the phone snapshot lets the user choose which reference this photo belongs to.
 private struct PairRow: View {
     @Binding var pair: CalibrationView.Pair
     let store: CalibrationStore
+    @State private var choosing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                tile(pair.reference.flatMap { store.image($0) },
-                     label: pair.reference.map { String(format: "REF %02d", store.number($0)) } ?? "NO REF")
+                Button { choosing = true } label: {
+                    tile(pair.reference.flatMap { store.image($0) },
+                         label: pair.reference.map { String(format: "REF %02d ▾", store.number($0)) } ?? "CHOOSE ▾")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Change which snapshot this photo matches")
                 tile(pair.photo.thumbnail, label: "X-T50")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(pair.photo.title).font(Theme.mono(12, .bold)).lineLimit(1).minimumScaleFactor(0.7)
@@ -513,14 +521,22 @@ private struct PairRow: View {
         }
         .padding(.vertical, 2)
         .opacity(pair.offset == nil || pair.include ? 1 : 0.55)
+        .sheet(isPresented: $choosing) {
+            ReferencePicker(store: store, selected: pair.reference) { ref in
+                pair.reference = ref
+                pair.chosen = true
+                pair.include = ref != nil && pair.photo.ev != nil
+            }
+        }
     }
 
     private var detail: String {
         guard let ev = pair.photo.ev else { return pair.photo.how }
+        let taken = pair.photo.date.map { " Taken \($0.formatted(date: .abbreviated, time: .shortened))." } ?? ""
         guard let ref = pair.reference else {
-            return "No reference captured in the half hour before this photo."
+            return "No snapshot matched. Tap Choose to pick one.\(taken)"
         }
-        return "\(pair.photo.how): EV \(String(format: "%.1f", ev)). Phone: EV \(String(format: "%.1f", ref.ev)), \(ref.date.formatted(date: .omitted, time: .shortened))."
+        return "\(pair.photo.how): EV \(String(format: "%.1f", ev)). Phone: EV \(String(format: "%.1f", ref.ev)), \(ref.date.formatted(date: .abbreviated, time: .shortened))\(pair.chosen ? "" : " (suggested by time)").\(taken)"
     }
 
     private func tile(_ image: UIImage?, label: String) -> some View {
@@ -536,6 +552,66 @@ private struct PairRow: View {
             .clipped()
             .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
             Text(label).font(Theme.mono(9, .bold)).foregroundStyle(Theme.inkMuted)
+        }
+    }
+}
+
+/// Grid of captured snapshots to match a photo with.
+private struct ReferencePicker: View {
+    @ObservedObject var store: CalibrationStore
+    let selected: CalibrationStore.Reference?
+    let onPick: (CalibrationStore.Reference?) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 12) {
+                    ForEach(store.references.reversed()) { ref in
+                        Button {
+                            onPick(ref)
+                            dismiss()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Group {
+                                    if let image = store.image(ref) {
+                                        Image(uiImage: image).resizable().scaledToFill()
+                                    } else {
+                                        Theme.paper
+                                    }
+                                }
+                                .frame(height: 100)
+                                .frame(maxWidth: .infinity)
+                                .clipped()
+                                .overlay(Rectangle().strokeBorder(ref == selected ? Theme.signal : Theme.rule,
+                                                                  lineWidth: ref == selected ? 3 : 1))
+                                .overlay(alignment: .topLeading) {
+                                    Text(String(format: "%02d", store.number(ref)))
+                                        .font(Theme.mono(10, .bold)).foregroundStyle(Theme.onSignal)
+                                        .padding(.horizontal, 4).background(Theme.signal)
+                                }
+                                Text(ref.date.formatted(date: .abbreviated, time: .shortened))
+                                    .font(Theme.mono(10)).foregroundStyle(Theme.ink)
+                                Text(String(format: "EV %.1f", ref.ev)).font(Theme.mono(10)).foregroundStyle(Theme.inkMuted)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(16)
+                Button("No match: leave this photo out") {
+                    onPick(nil)
+                    dismiss()
+                }
+                .buttonStyle(OutlineButtonStyle())
+                .padding(.bottom, 24)
+            }
+            .background(Theme.ground)
+            .navigationTitle("Which snapshot is this?")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
         }
     }
 }
