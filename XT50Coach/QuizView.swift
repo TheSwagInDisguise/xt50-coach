@@ -154,8 +154,13 @@ struct SettingsView: View {
                             Text(CalibrationView.stops(calibration)).font(Theme.mono(12)).foregroundStyle(Theme.inkMuted)
                         }
                     }
+                    NavigationLink {
+                        ShotReviewView()
+                    } label: {
+                        Label("Review a shot", systemImage: "plusminus.circle")
+                    }
                 } footer: {
-                    Text("Capture a few scenes with the phone, take the same shots on the camera, and the app learns how far its light readings are from your X-T50's.")
+                    Text("Match: capture a few scenes with the phone, take the same shots on the camera, and the app learns how far its light readings are from your X-T50's. Review: pick one X-T50 photo to see how far over or under it was and what would have been right.")
                 }
 
                 Section {

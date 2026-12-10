@@ -51,11 +51,12 @@ struct ContentView: View {
     }
 
     private enum Modal: Identifiable {
-        case settings, manual, lens, lensEditor, web(URL)
+        case settings, manual, lens, lensEditor, review, web(URL)
         var id: String {
             switch self {
             case .settings: return "settings"
             case .lensEditor: return "lensEditor"
+            case .review: return "review"
             case .lens: return "lens"
             case .manual: return "manual"
             case let .web(url): return url.absoluteString
@@ -132,6 +133,9 @@ struct ContentView: View {
                 // Screenshots only: the editor as reached from Settings → Your lenses.
                 CustomLensEditor(lens: CustomLens(name: "", shortest: 18, longest: 135, widest: 3.5,
                                                   widestTele: 5.6, hasRing: false), isNew: true) { _ in }
+            case .review:
+                // Screenshots only: Settings → Review a shot with a built-in example.
+                NavigationStack { ShotReviewView(demo: .demo()) }
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
@@ -455,6 +459,7 @@ struct ContentView: View {
                 if defaults.bool(forKey: "demoSettings") { modal = .settings }
                 if defaults.bool(forKey: "demoManual") { modal = .manual }
                 if defaults.bool(forKey: "demoLensEditor") { modal = .lensEditor }
+                if defaults.bool(forKey: "demoReview") { modal = .review }
                 if defaults.bool(forKey: "demoCalibration") { showCalibration = true }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     scrollTarget = defaults.string(forKey: "demoScroll")
