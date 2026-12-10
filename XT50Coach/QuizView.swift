@@ -109,6 +109,8 @@ struct SettingsView: View {
     @Binding var providerID: String
     /// Opens calibration mode, which needs the live camera on the main screen.
     var onCalibrate: (() -> Void)? = nil
+    /// Closes Settings and shows the first-run walkthrough again.
+    var onWalkthrough: (() -> Void)? = nil
     @AppStorage("claudeModel") private var claudeModelID = AIProvider.claude.defaultModel.id
     @AppStorage("geminiModel") private var geminiModelID = AIProvider.gemini.defaultModel.id
     @AppStorage("claudeSpendUSD") private var claudeSpend = 0.0
@@ -212,6 +214,14 @@ struct SettingsView: View {
                     Text("Ask AI (optional)")
                 } footer: {
                     Text("Claude or Gemini only runs when you tap Ask. " + provider.settingsFooter)
+                }
+
+                if let onWalkthrough {
+                    Section {
+                        Button { onWalkthrough() } label: {
+                            Label("Show the walkthrough", systemImage: "rectangle.stack")
+                        }
+                    }
                 }
 
                 Section("How it works") {

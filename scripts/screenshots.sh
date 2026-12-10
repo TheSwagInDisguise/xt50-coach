@@ -48,6 +48,8 @@ shot 17-zoom           -demoShot lowLight -demoEV 7 -demoZoom 50
 shot 18-custom-lens    -demoShot portrait -demoEV 10 -demoCustomLens YES
 shot 19-lens-editor    -demoShot everyday -demoEV 12 -demoLensEditor YES
 shot 20-review-shot    -demoShot everyday -demoEV 12 -demoReview YES
+shot 21-walkthrough    -demoShot everyday -demoEV 12 -demoWalkthrough YES
+shot 22-walkthrough-2  -demoShot everyday -demoEV 12 -demoWalkthrough YES -demoWalkPage 1
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium

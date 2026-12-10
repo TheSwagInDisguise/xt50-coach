@@ -8,6 +8,7 @@ struct ContentView: View {
     @AppStorage("lensID") private var lensID = Lens.all[0].id
     @AppStorage("lensConfirmed") private var lensConfirmed = false
     @AppStorage("customLenses") private var customLenses = ""
+    @AppStorage("walkthroughSeen") private var walkthroughSeen = false
     /// Last zoom position per lens, as "lensID=focal;…".
     @AppStorage("zoomPositions") private var zoomPositions = ""
     // Key name predates Gemini support; it now enables Ask AI for either provider.
@@ -51,12 +52,23 @@ struct ContentView: View {
     }
 
     private enum Modal: Identifiable {
-        case settings, manual, lens, lensEditor, review, web(URL)
+        case settings, manual, lens, lensEditor, review, walkthrough, web(URL)
         var id: String {
             switch self {
             case .settings: return "settings"
             case .lensEditor: return "lensEditor"
+            case .walkthrough:
+                WalkthroughView {
+                    walkthroughSeen = true
+                    self.modal = nil
+                    // The walkthrough ends with the lens question.
+                    if !CameraManager.isDemo {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.modal = .lens }
+                    }
+                }
+                .interactiveDismissDisabled()
             case .review: return "review"
+            case .walkthrough: return "walkthrough"
             case .lens: return "lens"
             case .manual: return "manual"
             case let .web(url): return url.absoluteString
@@ -119,10 +131,15 @@ struct ContentView: View {
         .sheet(item: $modal) { modal in
             switch modal {
             case .settings:
-                SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID) {
-                    self.modal = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showCalibration = true }
-                }
+                SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID,
+                             onCalibrate: {
+                                 self.modal = nil
+                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showCalibration = true }
+                             },
+                             onWalkthrough: {
+                                 self.modal = nil
+                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.modal = .walkthrough }
+                             })
                 .tint(Color.accentColor)
             case .manual:
                 NavigationStack { ManualView(showsDoneButton: true) }
@@ -148,7 +165,8 @@ struct ContentView: View {
         .onAppear {
             camera.start()
             applyDemoState()
-            if !lensConfirmed && !CameraManager.isDemo { modal = .lens }
+            // First run: the walkthrough, which ends with the lens question.
+            if !lensConfirmed && !CameraManager.isDemo { modal = walkthroughSeen ? .lens : .walkthrough }
         }
         .onChange(of: phase) { _, newPhase in
             if newPhase == .active { camera.start() } else if newPhase == .background { camera.stop() }
@@ -460,6 +478,7 @@ struct ContentView: View {
                 if defaults.bool(forKey: "demoManual") { modal = .manual }
                 if defaults.bool(forKey: "demoLensEditor") { modal = .lensEditor }
                 if defaults.bool(forKey: "demoReview") { modal = .review }
+                if defaults.bool(forKey: "demoWalkthrough") { modal = .walkthrough }
                 if defaults.bool(forKey: "demoCalibration") { showCalibration = true }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     scrollTarget = defaults.string(forKey: "demoScroll")

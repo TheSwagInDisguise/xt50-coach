@@ -4,6 +4,7 @@ import SwiftUI
 /// Positions are approximate and not to scale; overall dimensions are in millimetres.
 struct CameraDiagram: View {
     let highlight: CameraControl?
+    var showsLegend = true
 
     // Drawing space in millimetres. Top view: back edge at y≈10, lens toward +y. Rear view starts at y = rearY.
     private static let minX: CGFloat = -12
@@ -68,7 +69,7 @@ struct CameraDiagram: View {
             .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
             .accessibilityLabel("Sketch of the X-T50 with the current control highlighted")
 
-            legend
+            if showsLegend { legend }
         }
     }
 
