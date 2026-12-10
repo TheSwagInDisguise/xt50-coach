@@ -64,7 +64,9 @@ Requires iOS 26 or later. Every release has an **unsigned** `.ipa` attached ([Re
 
 ## Building
 
-CI (`.github/workflows/build.yml`) runs on macOS, generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen), builds without code signing and packages `Payload/XT50Coach.app` into an `.ipa`.
+CI (`.github/workflows/build.yml`) runs on macOS, generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen), runs the unit tests on an iOS Simulator (`scripts/test.sh`), builds without code signing and packages `Payload/XT50Coach.app` into an `.ipa`. A failing test stops the build, so nothing is released.
+
+The tests (`XT50CoachTests`) cover the exposure engine (every shot type, very bright and very dark scenes, astro, flash sync speed, reach and roles), the camera steps (shutter dial position, T, aperture ring vs front command dial, flash steps) and the maths that reads X-T50 photos for calibration.
 
 - Push to `main`: the IPA is attached to the workflow run as an artifact.
 - Every build also produces simulator screenshots (`screenshots` artifact).
