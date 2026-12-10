@@ -114,6 +114,7 @@ struct SettingsView: View {
     @AppStorage("claudeSpendUSD") private var claudeSpend = 0.0
     @AppStorage("geminiSpendUSD") private var geminiSpend = 0.0
     @AppStorage("meterCalibration") private var calibration = 0.0
+    @AppStorage("customLenses") private var customLenses = ""
     @Environment(\.dismiss) private var dismiss
 
     @State private var keyDraft = ""
@@ -128,9 +129,19 @@ struct SettingsView: View {
             Form {
                 Section("Lens on your X-T50") {
                     Picker("Lens", selection: $lensID) {
-                        ForEach(Lens.all) { Text($0.name).tag($0.id) }
+                        ForEach(CustomLens.allLenses(customLenses)) { Text($0.name).tag($0.id) }
                     }
                     .pickerStyle(.navigationLink)
+                    NavigationLink {
+                        CustomLensList(lensID: $lensID)
+                    } label: {
+                        HStack {
+                            Label("Your lenses", systemImage: "plus.circle")
+                            Spacer()
+                            let count = CustomLens.decode(customLenses).count
+                            if count > 0 { Text("\(count)").font(Theme.mono(12)).foregroundStyle(Theme.inkMuted) }
+                        }
+                    }
                 }
 
                 Section {

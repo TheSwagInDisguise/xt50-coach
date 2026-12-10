@@ -7,6 +7,7 @@ struct ContentView: View {
     @StateObject private var ai = AIAssistant()
     @AppStorage("lensID") private var lensID = Lens.all[0].id
     @AppStorage("lensConfirmed") private var lensConfirmed = false
+    @AppStorage("customLenses") private var customLenses = ""
     /// Last zoom position per lens, as "lensID=focal;…".
     @AppStorage("zoomPositions") private var zoomPositions = ""
     // Key name predates Gemini support; it now enables Ask AI for either provider.
@@ -31,7 +32,7 @@ struct ContentView: View {
     @State private var scrollTarget: String?
     @Environment(\.scenePhase) private var phase
 
-    private var lens: Lens { Lens.all.first { $0.id == lensID } ?? Lens.all[0] }
+    private var lens: Lens { CustomLens.allLenses(customLenses).first { $0.id == lensID } ?? Lens.all[0] }
     /// The lens at its current zoom position: drives the hand-holding limit, star trails and widest aperture.
     private var zoomedLens: Lens { lens.at(focal.wrappedValue) }
     private var focal: Binding<Double> {
@@ -50,10 +51,11 @@ struct ContentView: View {
     }
 
     private enum Modal: Identifiable {
-        case settings, manual, lens, web(URL)
+        case settings, manual, lens, lensEditor, web(URL)
         var id: String {
             switch self {
             case .settings: return "settings"
+            case .lensEditor: return "lensEditor"
             case .lens: return "lens"
             case .manual: return "manual"
             case let .web(url): return url.absoluteString
@@ -126,6 +128,10 @@ struct ContentView: View {
             case .lens:
                 LensPicker(lensID: $lensID) { lensConfirmed = true }
                     .interactiveDismissDisabled()
+            case .lensEditor:
+                // Screenshots only: the editor as reached from Settings → Your lenses.
+                CustomLensEditor(lens: CustomLens(name: "", shortest: 18, longest: 135, widest: 3.5,
+                                                  widestTele: 5.6, hasRing: false), isNew: true) { _ in }
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
@@ -410,6 +416,16 @@ struct ContentView: View {
         guard CameraManager.isDemo else { return }
         let defaults = UserDefaults.standard
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            // Each screenshot starts from the kit lens at its wide end, whatever the previous launch saved.
+            lensID = Lens.all[0].id
+            zoomPositions = ""
+            customLenses = ""
+            if defaults.bool(forKey: "demoCustomLens") {
+                let demo = CustomLens(id: "custom-demo", name: "Viltrox 75mm f/1.2", shortest: 75, longest: 75,
+                                      widest: 1.2, widestTele: 1.2, hasRing: true)
+                customLenses = CustomLens.encode([demo])
+                lensID = demo.id
+            }
             if let id = defaults.string(forKey: "demoLens"), Lens.all.contains(where: { $0.id == id }) { lensID = id }
             if let zoom = defaults.string(forKey: "demoZoom"), let f = Double(zoom) { focal.wrappedValue = f }
             practiceMode = defaults.bool(forKey: "demoPractice")
@@ -438,6 +454,7 @@ struct ContentView: View {
                 revealed = defaults.bool(forKey: "demoRevealed")
                 if defaults.bool(forKey: "demoSettings") { modal = .settings }
                 if defaults.bool(forKey: "demoManual") { modal = .manual }
+                if defaults.bool(forKey: "demoLensEditor") { modal = .lensEditor }
                 if defaults.bool(forKey: "demoCalibration") { showCalibration = true }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     scrollTarget = defaults.string(forKey: "demoScroll")
@@ -450,6 +467,7 @@ struct ContentView: View {
 /// First-run question: which lens is on the camera. It decides aperture ring vs front command dial.
 struct LensPicker: View {
     @Binding var lensID: String
+    @AppStorage("customLenses") private var customLenses = ""
     let onDone: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -457,7 +475,7 @@ struct LensPicker: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(Lens.all) { lens in
+                    ForEach(CustomLens.allLenses(customLenses)) { lens in
                         Button {
                             lensID = lens.id
                             onDone()
@@ -477,7 +495,7 @@ struct LensPicker: View {
                         }
                     }
                 } footer: {
-                    Text("The model name is printed on the lens barrel. XF lenses with an R in the name have an aperture ring; XC lenses don't. You can change this later from the lens button above the aperture scale.")
+                    Text("The model name is printed on the lens barrel. XF lenses with an R in the name have an aperture ring; XC lenses don't. Not listed? Add your own in Settings → Your lenses. You can change this later from the lens button above the aperture scale.")
                 }
             }
             .specForm()

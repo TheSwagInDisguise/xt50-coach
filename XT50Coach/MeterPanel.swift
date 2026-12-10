@@ -13,6 +13,7 @@ struct MeterPanel: View {
     let modeTitle: String
     let fromAI: Bool
     let onOpen: (CameraControl?) -> Void
+    @AppStorage("customLenses") private var customLenses = ""
 
     var body: some View {
         VStack(spacing: 14) {
@@ -25,7 +26,7 @@ struct MeterPanel: View {
             HStack(spacing: 8) {
                 Menu {
                     Picker("Lens", selection: $lensID) {
-                        ForEach(Lens.all) { Text($0.name).tag($0.id) }
+                        ForEach(CustomLens.allLenses(customLenses)) { Text($0.name).tag($0.id) }
                     }
                 } label: {
                     HStack(spacing: 6) {
