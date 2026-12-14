@@ -19,24 +19,29 @@ struct QuizView: View {
             Text("What would you set?").font(Theme.mono(13, .bold)).textCase(.uppercase)
             HStack(alignment: .top) {
                 guessColumn("Aperture") {
-                    Picker("Aperture", selection: $guessN) {
-                        ForEach(lens.settableApertures, id: \.self) {
-                            Text(Scales.apertureLabel($0)).tag($0)
+                    guessMenu(Scales.apertureLabel(guessN)) {
+                        Picker("Aperture", selection: $guessN) {
+                            ForEach(lens.settableApertures, id: \.self) {
+                                Text(Scales.apertureLabel($0)).tag($0)
+                            }
                         }
                     }
                 }
                 guessColumn("Shutter") {
-                    Picker("Shutter", selection: $guessT) {
-                        ForEach(Scales.shutters, id: \.self) { Text(Scales.shutterLabel($0)).tag($0) }
+                    guessMenu(Scales.shutterLabel(guessT)) {
+                        Picker("Shutter", selection: $guessT) {
+                            ForEach(Scales.shutters, id: \.self) { Text(Scales.shutterLabel($0)).tag($0) }
+                        }
                     }
                 }
                 guessColumn("ISO") {
-                    Picker("ISO", selection: $guessISO) {
-                        ForEach(Scales.isos, id: \.self) { Text("\($0)").tag($0) }
+                    guessMenu("\(guessISO)") {
+                        Picker("ISO", selection: $guessISO) {
+                            ForEach(Scales.isos, id: \.self) { Text("\($0)").tag($0) }
+                        }
                     }
                 }
             }
-            .pickerStyle(.menu)
             .disabled(revealed)
 
             if !revealed {
@@ -59,6 +64,19 @@ struct QuizView: View {
         .card()
         .onAppear {
             if guessN < lens.widest { guessN = lens.widest }
+        }
+    }
+
+    /// A guess as the panel shows a setting: the value in mono, with a small chevron to change it.
+    private func guessMenu<P: View>(_ value: String, @ViewBuilder picker: () -> P) -> some View {
+        Menu {
+            picker()
+        } label: {
+            HStack(spacing: 3) {
+                Text(value).font(Theme.mono(20, .bold)).monospacedDigit()
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
+            }
+            .foregroundStyle(revealed ? Theme.inkMuted : Theme.signalText)
         }
     }
 
