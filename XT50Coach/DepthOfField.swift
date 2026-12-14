@@ -66,9 +66,11 @@ struct DepthOfFieldCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        FoldingCard(title: "Depth of field", summary: shortSummary) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Depth of field").specHeading()
+                Text("\(Scales.apertureLabel(aperture)) at \(Int(focal.rounded()))mm, focused \(DepthOfField.format(distance)) away")
+                    .font(Theme.mono(11))
+                    .foregroundStyle(Theme.inkMuted)
                 Spacer()
                 Menu {
                     Picker("Subject distance", selection: $distance) {
@@ -88,9 +90,6 @@ struct DepthOfFieldCard: View {
                 .accessibilityLabel("Subject distance")
                 .accessibilityValue(DepthOfField.format(distance))
             }
-            Text("\(Scales.apertureLabel(aperture)) at \(Int(focal.rounded()))mm, focused \(DepthOfField.format(distance)) away")
-                .font(Theme.mono(11))
-                .foregroundStyle(Theme.inkMuted)
             DepthBar(near: limits.near, far: limits.far, focus: distance)
                 .frame(height: 34)
                 .accessibilityHidden(true)
@@ -111,7 +110,13 @@ struct DepthOfFieldCard: View {
                     .foregroundStyle(Theme.inkMuted)
             }
         }
-        .card()
+    }
+
+    /// Folded: the sharp zone in a few characters, e.g. "1.0 M – ∞".
+    private var shortSummary: String {
+        let near = DepthOfField.format(limits.near).uppercased()
+        guard let far = limits.far else { return "\(near) – ∞" }
+        return "\(near) – \(DepthOfField.format(far).uppercased())"
     }
 }
 

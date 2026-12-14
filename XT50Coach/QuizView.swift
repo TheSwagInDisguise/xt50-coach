@@ -137,8 +137,8 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Lens on your X-T50") {
+            List {
+                SpecSection("Lens on your X-T50") {
                     Picker("Lens", selection: $lensID) {
                         ForEach(CustomLens.allLenses(customLenses)) { Text($0.name).tag($0.id) }
                     }
@@ -155,7 +155,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Section {
+                SpecSection {
                     NavigationLink {
                         CalibrationView(openMode: onCalibrate)
                     } label: {
@@ -179,7 +179,7 @@ struct SettingsView: View {
                     Text("Match: capture a few scenes with the phone, take the same shots on the camera, and the app learns how far its light readings are from your X-T50's. Review: pick one X-T50 photo to see how far over or under it was and what would have been right.")
                 }
 
-                Section {
+                SpecSection {
                     NavigationLink {
                         ManualView()
                     } label: {
@@ -187,7 +187,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Section {
+                SpecSection {
                     Toggle("Enable Ask AI", isOn: $aiEnabled)
                     if aiEnabled {
                         Picker("Provider", selection: $providerID) {
@@ -231,14 +231,14 @@ struct SettingsView: View {
                 }
 
                 if let onWalkthrough {
-                    Section {
+                    SpecSection {
                         Button { onWalkthrough() } label: {
                             Label("Show the walkthrough", systemImage: "rectangle.stack")
                         }
                     }
                 }
 
-                Section("How it works") {
+                SpecSection("How it works") {
                     Text("Your iPhone meters the scene like a light meter and works out its brightness (EV). The app picks the setting that matters most for what you're shooting (aperture, shutter speed or ISO) and balances the other two.")
                     Text("Full Auto watches the scene with Apple's Vision framework on your phone and only switches shot type once it has seen the same thing a few times in a row. Nothing leaves your device unless you tap Ask.")
                     Text("Control locations are a schematic guide. If something doesn't match your camera, your X-T50 manual wins.")

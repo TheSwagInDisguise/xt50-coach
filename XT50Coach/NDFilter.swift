@@ -39,9 +39,8 @@ struct NDFilterCard: View {
     let iso: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Long exposure with an ND filter").specHeading()
-            Text("A neutral density filter on the lens cuts the light without changing colour, so the shutter stays open longer and moving water or clouds blur. Keep \(Scales.apertureLabel(aperture)) and ISO \(iso); each stop of ND doubles the time. Use a tripod.")
+        FoldingCard(title: "ND filter", summary: "ND10 → \(NDFilter.duration(NDFilter.shutter(base: shutter, stops: 10)).uppercased())") {
+            Text("A neutral density filter cuts the light, so the shutter stays open longer and moving water and clouds blur. Keep \(Scales.apertureLabel(aperture)) and ISO \(iso); each stop of ND doubles the time. Use a tripod.")
                 .font(.callout)
                 .foregroundStyle(Theme.inkMuted)
             VStack(spacing: 0) {
@@ -56,7 +55,6 @@ struct NDFilterCard: View {
                     .foregroundStyle(Theme.inkMuted)
             }
         }
-        .card()
     }
 
     private func row(label: String, t: Double, bold: Bool) -> some View {

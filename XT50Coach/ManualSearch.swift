@@ -135,7 +135,7 @@ struct ManualSearchResults: View {
         let hits = index.search(query)
 
         if !controls.isEmpty {
-            Section("Controls · \(controls.count)") {
+            SpecSection("Controls · \(controls.count)") {
                 ForEach(controls) { item in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.name).font(Theme.mono(13, .bold))
@@ -150,7 +150,7 @@ struct ManualSearchResults: View {
             }
         }
         if !checklist.isEmpty {
-            Section("Setup checklist · \(checklist.count)") {
+            SpecSection("Setup checklist · \(checklist.count)") {
                 ForEach(checklist) { item in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title).font(Theme.mono(13, .bold))
@@ -163,7 +163,7 @@ struct ManualSearchResults: View {
                 }
             }
         }
-        Section(pdf.isDownloaded ? "Owner's manual (PDF) · \(hits.count)\(hits.count == 40 ? "+" : "") pages" : "Owner's manual (PDF)") {
+        SpecSection(pdf.isDownloaded ? "Owner's manual (PDF) · \(hits.count)\(hits.count == 40 ? "+" : "") pages" : "Owner's manual (PDF)") {
             if !pdf.isDownloaded {
                 Text("Download the PDF on the manual screen to search all of Fujifilm's manual here, even offline.")
                     .font(.footnote).foregroundStyle(Theme.inkMuted)

@@ -159,8 +159,8 @@ struct ShotReviewView: View {
     var demo: ShotReview? = nil
 
     var body: some View {
-        Form {
-            Section {
+        List {
+            SpecSection {
                 PhotosPicker(selection: $picked, matching: .images, preferredItemEncoding: .current) {
                     Label(result == nil ? "Choose an X-T50 photo" : "Choose another photo", systemImage: "photo")
                 }
@@ -178,7 +178,7 @@ struct ShotReviewView: View {
             case let .success(review)?:
                 ReviewSections(review: review)
             case let .failure(error)?:
-                Section {
+                SpecSection {
                     Text(error.message).foregroundStyle(Theme.signalText)
                 }
             case nil:
@@ -209,7 +209,7 @@ private struct ReviewSections: View {
     let review: ShotReview
 
     var body: some View {
-        Section {
+        SpecSection {
             HStack(alignment: .top, spacing: 12) {
                 if let thumb = review.photo.thumbnail {
                     Image(uiImage: thumb).resizable().scaledToFill()
@@ -244,7 +244,7 @@ private struct ReviewSections: View {
             Text("Exposure")
         }
 
-        Section {
+        SpecSection {
             if review.flashFired {
                 Text("The flash fired, so its power decided how bright your subject came out. Change flash compensation in FLASH FUNCTION SETTING rather than the shutter or ISO.")
             } else if review.isWellExposed {
@@ -265,7 +265,7 @@ private struct ReviewSections: View {
             Text("Right at the same aperture")
         }
 
-        Section {
+        SpecSection {
             Text("The verdict compares the photo's average brightness with the mid grey a meter aims for. Snow, white walls and night scenes are meant to be brighter or darker than average, so judge those by eye and by the clipped percentages.")
                 .font(.footnote)
                 .foregroundStyle(Theme.inkMuted)

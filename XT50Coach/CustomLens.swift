@@ -73,8 +73,8 @@ struct CustomLensList: View {
     private var lenses: [CustomLens] { CustomLens.decode(stored) }
 
     var body: some View {
-        Form {
-            Section {
+        List {
+            SpecSection {
                 if lenses.isEmpty {
                     Text("No lenses of your own yet.").foregroundStyle(Theme.inkMuted)
                 }
@@ -148,14 +148,14 @@ struct CustomLensEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            List {
+                SpecSection {
                     TextField("Name (optional)", text: $lens.name)
                     Toggle("Zoom lens", isOn: $zoom)
                 } footer: {
                     Text("Shown as “\(result.displayName)”.")
                 }
-                Section("Focal length") {
+                SpecSection("Focal length") {
                     Stepper(value: $lens.shortest, in: 4...1200, step: 1) {
                         LabeledContent(zoom ? "Short end" : "Focal length", value: "\(Int(lens.shortest))mm")
                     }
@@ -165,7 +165,7 @@ struct CustomLensEditor: View {
                         }
                     }
                 }
-                Section {
+                SpecSection {
                     Picker(zoom ? "At the short end" : "Widest aperture", selection: $lens.widest) {
                         ForEach(Self.apertureChoices, id: \.self) { Text(Scales.apertureLabel($0)).tag($0) }
                     }
@@ -179,13 +179,13 @@ struct CustomLensEditor: View {
                 } footer: {
                     Text("The smallest f-number printed on the lens, e.g. 1:2.8–4.8 means f/2.8 at the short end and f/4.8 at the long end.")
                 }
-                Section {
+                SpecSection {
                     Toggle("Aperture ring", isOn: $lens.hasRing)
                 } footer: {
                     Text("Without an aperture ring the X-T50 sets the aperture with the front command dial.")
                 }
                 if !result.problems.isEmpty {
-                    Section {
+                    SpecSection {
                         ForEach(result.problems, id: \.self) { Text($0).foregroundStyle(Theme.signalText) }
                     }
                 }

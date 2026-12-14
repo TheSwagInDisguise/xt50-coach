@@ -608,7 +608,7 @@ struct LensPicker: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                SpecSection {
                     ForEach(CustomLens.allLenses(customLenses)) { lens in
                         Button {
                             lensID = lens.id

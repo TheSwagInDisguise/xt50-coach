@@ -391,8 +391,8 @@ struct CalibrationView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
+        List {
+            SpecSection {
                 HStack {
                     Text("Correction")
                     Spacer()
@@ -411,7 +411,7 @@ struct CalibrationView: View {
                      : "Every light reading is shifted by \(Self.stops(calibration))\(calibrationPhotos > 0 ? ", learned from \(calibrationPhotos) photos" : ""). Negative means the iPhone was reading brighter than your camera.")
             }
 
-            Section {
+            SpecSection {
                 if let openMode {
                     Button {
                         openMode()
@@ -439,7 +439,7 @@ struct CalibrationView: View {
             }
 
             if !pairs.isEmpty {
-                Section("Result") {
+                SpecSection("Result") {
                     if let median, let spread {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(summary(median)).font(Theme.mono(14, .bold))
@@ -461,7 +461,7 @@ struct CalibrationView: View {
                         Text("No usable pairs yet. See the notes below.").font(.footnote)
                     }
                 }
-                Section("Pairs") {
+                SpecSection("Pairs") {
                     ForEach($pairs) { $pair in
                         PairRow(pair: $pair, store: store)
                     }

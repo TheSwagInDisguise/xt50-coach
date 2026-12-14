@@ -50,9 +50,8 @@ struct EquivalentExposuresCard: View {
 
     var body: some View {
         let rows = EquivalentExposures.list(for: rec, lens: lens, shot: shot)
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Same light, other choices").specHeading()
-            Text("At ISO \(rec.iso), each of these gives the same brightness. Opening the aperture one stop lets you halve the shutter time; closing it one stop doubles it.")
+        FoldingCard(title: "Same light, other choices", summary: "\(rows.count) PAIRS") {
+            Text("Each pair gives the same brightness at ISO \(rec.iso). Open the aperture a stop and the shutter can be twice as fast; close it a stop and it must be twice as slow.")
                 .font(.callout)
                 .foregroundStyle(Theme.inkMuted)
             VStack(spacing: 0) {
@@ -76,7 +75,6 @@ struct EquivalentExposuresCard: View {
                 }
             }
         }
-        .card()
     }
 }
 

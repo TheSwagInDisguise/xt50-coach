@@ -222,7 +222,7 @@ struct ManualView: View {
     private var done: Set<String> { Set(doneRaw.split(separator: ",").map(String.init)) }
 
     var body: some View {
-        Form {
+        List {
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 mainContent
             } else {
@@ -253,7 +253,7 @@ struct ManualView: View {
 
     @ViewBuilder
     private var mainContent: some View {
-            Section {
+            SpecSection {
                 Button {
                     page = WebPage(url: ManualLink.home.url)
                 } label: {
@@ -271,7 +271,7 @@ struct ManualView: View {
                 Text("The manual is Fujifilm's and opens from fujifilm-dsc.com. The PDF (about 8 MB) downloads straight from Fujifilm to this iPhone so you can read it without a signal.")
             }
 
-            Section {
+            SpecSection {
                 ForEach(SetupChecklist.items) { item in
                     checklistRow(item)
                 }

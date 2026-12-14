@@ -137,7 +137,7 @@ struct JournalView: View {
 
     var body: some View {
         List {
-            Section {
+            SpecSection {
                 Toggle("Save when I tap Hold", isOn: $saveOnHold)
                 PhotosPicker(selection: $picked, maxSelectionCount: 50, matching: .images, preferredItemEncoding: .current) {
                     Label("Pair X-T50 photos", systemImage: "photo.on.rectangle.angled")
@@ -152,7 +152,7 @@ struct JournalView: View {
                 Text("Each Hold saves the suggestion, the shot type, the time and a phone snapshot, on this iPhone only. Pair photos to see how each X-T50 shot came out: each photo goes with the latest entry before it was taken.")
             }
 
-            Section {
+            SpecSection {
                 if store.entries.isEmpty {
                     Text("Nothing saved yet. Point at a scene and tap Hold.").foregroundStyle(Theme.inkMuted)
                 }
@@ -242,15 +242,15 @@ struct JournalDetail: View {
     private var current: JournalEntry { store.entries.first { $0.id == entry.id } ?? entry }
 
     var body: some View {
-        Form {
-            Section {
+        List {
+            SpecSection {
                 HStack(spacing: 8) {
                     tile(store.snapshot(current), "iPhone")
                     tile(store.photo(current), "X-T50")
                 }
                 .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             }
-            Section("Suggested") {
+            SpecSection("Suggested") {
                 LabeledContent("Settings", value: current.settingsTitle)
                 LabeledContent("Shot type", value: current.shotType?.title ?? current.shot)
                 LabeledContent("Light", value: String(format: "EV %.1f", current.ev) + (current.spot ? " (spot)" : ""))
@@ -259,7 +259,7 @@ struct JournalDetail: View {
                 LabeledContent("Saved", value: current.date.formatted(date: .abbreviated, time: .shortened))
             }
             .font(Theme.mono(12))
-            Section {
+            SpecSection {
                 if let paired = current.paired {
                     LabeledContent("Photo", value: paired.title)
                     LabeledContent("Came out", value: ShotReviewer.verdict(paired.error))

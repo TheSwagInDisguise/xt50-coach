@@ -54,13 +54,14 @@ shot 25-journal        -demoShot everyday -demoEV 12 -demoJournal YES
 shot 26-bracketing     -demoShot landscape -demoEV 14 -demoContrast 10 -demoDetent large -demoScroll bracket
 shot 27-practice-scenes -demoShot everyday -demoEV 12 -demoDrill YES -demoDrillScene 3
 shot 28-practice-result -demoShot everyday -demoEV 12 -demoDrill YES -demoDrillScene 5 -demoRevealed YES
-shot 29-depth-of-field  -demoShot landscape -demoEV 14 -demoDetent large -demoScroll dof
-shot 30-depth-portrait  -demoShot portrait -demoManualShot portrait -demoEV 12 -demoDetent large -demoScroll dof
-shot 31-equivalents     -demoShot landscape -demoEV 14 -demoDetent large -demoScroll equivalents
-shot 32-nd-filter       -demoShot landscape -demoEV 14 -demoDetent large -demoScroll nd
+shot 29-depth-of-field  -demoShot landscape -demoEV 14 -demoDetent large -demoScroll dof -demoExpanded YES
+shot 30-depth-portrait  -demoShot portrait -demoManualShot portrait -demoEV 12 -demoDetent large -demoScroll dof -demoExpanded YES
+shot 31-equivalents     -demoShot landscape -demoEV 14 -demoDetent large -demoScroll equivalents -demoExpanded YES
+shot 32-nd-filter       -demoShot landscape -demoEV 14 -demoDetent large -demoScroll nd -demoExpanded YES
 shot 33-action-subject  -demoShot action -demoManualShot action -demoEV 12 -demoSubject walking -demoDetent large
 shot 34-read-the-light  -demoShot everyday -demoEV 12 -demoLightDrill YES -demoLightScene 4
 shot 35-light-result    -demoShot everyday -demoEV 12 -demoLightDrill YES -demoLightScene 6 -demoLightGuess 3
+shot 36-folded-cards    -demoShot landscape -demoEV 14 -demoDetent large -demoScroll why
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium

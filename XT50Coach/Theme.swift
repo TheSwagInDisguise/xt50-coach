@@ -90,12 +90,84 @@ extension View {
 }
 
 extension View {
-    /// Grouped forms (Settings, Manual) on the aluminium ground with signal-orange controls.
+    /// Lists (Settings, Manual, Journal…) as a spec sheet: square full-width groups of paper on the aluminium
+    /// ground, mono ruled headings (see `SpecSection`), signal-orange controls.
     func specForm() -> some View {
-        scrollContentBackground(.hidden)
+        listStyle(.grouped)
+            .scrollContentBackground(.hidden)
             .background(Theme.ground)
             .tint(Theme.signalText)
             .toggleStyle(SwitchToggleStyle(tint: Theme.signal))
+            .pickerStyle(.menu)
+    }
+}
+
+/// A list section in the spec-sheet style: paper rows with hairline dividers, a mono heading with a heavy rule,
+/// and quiet footnotes. Drop-in for `Section` in lists styled with `specForm()`.
+struct SpecSection<Content: View, Header: View, Footer: View>: View {
+    private let content: Content
+    private let header: Header?
+    private let footer: Footer?
+
+    init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header, @ViewBuilder footer: () -> Footer) {
+        self.content = content()
+        self.header = header()
+        self.footer = footer()
+    }
+
+    fileprivate init(content: Content, header: Header?, footer: Footer?) {
+        self.content = content
+        self.header = header
+        self.footer = footer
+    }
+
+    var body: some View {
+        Section {
+            content
+                .font(Theme.mono(14, relativeTo: .body))
+                .listRowBackground(Theme.paper)
+                .listRowSeparatorTint(Theme.hairline)
+        } header: {
+            if let header {
+                header
+                    .font(Theme.mono(12, .bold, relativeTo: .footnote))
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+                    .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 2) }
+            }
+        } footer: {
+            if let footer {
+                footer
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkMuted)
+            }
+        }
+    }
+}
+
+extension SpecSection where Header == EmptyView, Footer == EmptyView {
+    init(@ViewBuilder content: () -> Content) {
+        self.init(content: content(), header: nil, footer: nil)
+    }
+}
+
+extension SpecSection where Header == Text, Footer == EmptyView {
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content(), header: Text(title), footer: nil)
+    }
+}
+
+extension SpecSection where Header == EmptyView {
+    init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(content: content(), header: nil, footer: footer())
+    }
+}
+
+extension SpecSection where Footer == EmptyView {
+    init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Header) {
+        self.init(content: content(), header: header(), footer: nil)
     }
 }
 
@@ -161,5 +233,59 @@ struct SpecTag: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .overlay(Rectangle().strokeBorder(Theme.rule, lineWidth: 1))
+    }
+}
+
+/// A teaching card in the coach sheet that starts folded to one line: the heading, a short summary in signal
+/// orange and a chevron. Tap to open it. Keeps the sheet scannable when several cards apply.
+struct FoldingCard<Content: View>: View {
+    private let title: String
+    private let summary: String
+    private let content: () -> Content
+    @State private var open = CameraManager.isDemo && UserDefaults.standard.bool(forKey: "demoExpanded")
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(title: String, summary: String, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.summary = summary
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(reduceMotion ? nil : .snappy) { open.toggle() }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(title)
+                        .font(Theme.mono(13, .bold, relativeTo: .headline))
+                        .textCase(.uppercase)
+                        .foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    Text(summary)
+                        .font(Theme.mono(12, .bold))
+                        .foregroundStyle(Theme.signalText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .padding(.top, 6)
+                .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 2) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(title), \(summary)")
+            .accessibilityHint(open ? "Folds the card" : "Opens the card")
+            .accessibilityAddTraits(open ? [.isButton, .isSelected] : .isButton)
+
+            if open {
+                content()
+                    .transition(.opacity)
+            }
+        }
+        .card()
     }
 }
