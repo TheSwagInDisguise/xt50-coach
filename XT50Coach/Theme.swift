@@ -159,6 +159,12 @@ extension SpecSection where Header == Text, Footer == EmptyView {
     }
 }
 
+extension SpecSection where Header == Text {
+    init(_ title: String, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.init(content: content(), header: Text(title), footer: footer())
+    }
+}
+
 extension SpecSection where Header == EmptyView {
     init(@ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
         self.init(content: content(), header: nil, footer: footer())
