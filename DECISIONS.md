@@ -2,6 +2,27 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.25.0 — 20-day challenges (user request)
+
+- **Why:** the user leaves for Japan in about 20 days and wants a reason to shoot every day. Twenty challenges,
+  one a day, build from a first manual photo to a hand-held night shot within a third of a stop. Each brief names
+  a Japan scene to look forward to.
+- **Proof is the photo itself:** a challenge is ticked off only by picking an X-T50 photo whose EXIF settings and
+  brightness meet every requirement. This reuses the Review-a-shot reader (aperture, shutter, ISO, focal length,
+  flash, brightness against mid grey, blown highlights) and adds the EXIF exposure program to check for M.
+  Photos from other cameras are turned away by the camera model in the file.
+- **Tolerances:**
+  - Shutter, aperture and ISO limits allow about 6% for EXIF rounding.
+  - "Wide open" is within ⅓ stop of the lens's widest aperture at the focal length used.
+  - Zoom ends are within 10% of the lens's range; primes pass both.
+  - Files without an exposure program don't fail the M check.
+- **Instructions use only wording already in the app** (mode lever and dials, flash steps, Night (tripod)). New
+  menu paths would need the manual, which this environment can't reach.
+- **No reminders:** a daily notification would need a new permission; the coach-sheet card and the streak do the
+  nudging instead.
+- **Order is a suggestion:** challenges can be done in any order; "Today" marks the first one not yet done. The
+  departure date defaults to 20 days after the plan is first opened and can be changed.
+
 ## 0.24.0 — Consistency pass (user request)
 
 - **Review**: the main screen already has a committed "spec sheet" language (bundled JetBrains Mono, one signal

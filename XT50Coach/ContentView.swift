@@ -58,7 +58,7 @@ struct ContentView: View {
     }
 
     private enum Modal: Identifiable {
-        case settings, manual, lens, lensEditor, review, walkthrough, journal, drill, lightDrill, web(URL)
+        case settings, manual, lens, lensEditor, review, walkthrough, journal, drill, lightDrill, challenges, web(URL)
         var id: String {
             switch self {
             case .settings: return "settings"
@@ -68,6 +68,7 @@ struct ContentView: View {
             case .journal: return "journal"
             case .drill: return "drill"
             case .lightDrill: return "lightDrill"
+            case .challenges: return "challenges"
             case .lens: return "lens"
             case .manual: return "manual"
             case let .web(url): return url.absoluteString
@@ -196,6 +197,14 @@ struct ContentView: View {
             case .lightDrill:
                 LightDrillView()
                     .tint(Color.accentColor)
+            case .challenges:
+                NavigationStack {
+                    ChallengesView(lens: lens)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) { Button("Done") { self.modal = nil } }
+                        }
+                }
+                .tint(Color.accentColor)
             case let .web(url):
                 SafariView(url: url).ignoresSafeArea()
             }
@@ -508,6 +517,14 @@ struct ContentView: View {
                 .id("claude")
         }
 
+        if !practiceMode {
+            ChallengeCard {
+                showCoach = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { modal = .challenges }
+            }
+            .id("challenge")
+        }
+
         VStack(alignment: .leading, spacing: 12) {
             Toggle(isOn: $practiceMode) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -585,6 +602,7 @@ struct ContentView: View {
                 if defaults.bool(forKey: "demoWalkthrough") { modal = .walkthrough }
                 if defaults.bool(forKey: "demoDrill") { modal = .drill }
                 if defaults.bool(forKey: "demoLightDrill") { modal = .lightDrill }
+                if defaults.integer(forKey: "demoChallenges") > 0 { modal = .challenges }
                 if defaults.bool(forKey: "demoJournal") {
                     JournalStore.shared.loadDemo()
                     modal = .journal
