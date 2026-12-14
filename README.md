@@ -74,8 +74,8 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/29-depth-of-field.png" width="250"> | <img src="docs/screenshots/30-depth-portrait.png" width="250"> | <img src="docs/screenshots/31-equivalents.png" width="250"> |
 | **ND filter** | **What's moving?** | **Read the light** |
 | <img src="docs/screenshots/32-nd-filter.png" width="250"> | <img src="docs/screenshots/33-action-subject.png" width="250"> | <img src="docs/screenshots/34-read-the-light.png" width="250"> |
-| **Read the light: result** | | |
-| <img src="docs/screenshots/35-light-result.png" width="250"> | | |
+| **Read the light: result** | **Teaching cards, folded** | |
+| <img src="docs/screenshots/35-light-result.png" width="250"> | <img src="docs/screenshots/36-folded-cards.png" width="250"> | |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 

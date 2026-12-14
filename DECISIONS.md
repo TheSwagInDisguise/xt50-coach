@@ -2,6 +2,22 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.24.0 — Consistency pass (user request)
+
+- **Review**: the main screen already has a committed "spec sheet" language (bundled JetBrains Mono, one signal
+  orange, square 1px-ruled panels, the drafting-grid drawing), so it was kept rather than redesigned. The gaps were
+  the stock iOS list screens and a coach sheet of identically weighted cards.
+- **Lists**: one shared `SpecSection` (mono uppercase heading with a 2px rule, paper rows, hairline separators,
+  mono row text, footnote footers) replaces `Section`, and `specForm()` switches every list to the square
+  full-width `.grouped` style. Forms became Lists so the style applies; behaviour (search, swipe to delete,
+  pickers as menus) is unchanged. Navigation titles use JetBrains Mono via the navigation bar appearance.
+  Alternative: rebuild each screen as a ScrollView of cards; rejected as riskier for search, swipe actions and
+  text fields, for little visual gain.
+- **Coach sheet**: depth of field, same light and ND filter are now `FoldingCard`s, folded by default to one line
+  with their key number in orange (e.g. "1.0 M – ∞", "7 PAIRS", "ND10 → 3S"). The steps, WHY and controls
+  stay open. Screenshots open them with `-demoExpanded YES`.
+- System chrome (Done buttons, search field, segmented control) is left as iOS draws it.
+
 ## 0.23.0 — Camera drawing orientation (user request)
 
 - The top view was drawn with the lens pointing down, toward the viewer, while the rear view below it is seen from
