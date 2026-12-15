@@ -209,6 +209,8 @@ struct CalibrationModeView: View {
     @State private var showCompare = false
     @State private var flashOpacity = 0.0
     @State private var captureCount = 0
+    @State private var showSetup = false
+    @AppStorage("calibrationSetupSeen") private var setupSeen = false
 
     var body: some View {
         NavigationStack {
@@ -221,6 +223,16 @@ struct CalibrationModeView: View {
             .environment(\.colorScheme, .dark)
             .navigationDestination(isPresented: $showCompare) { CalibrationView() }
             .sensoryFeedback(.impact, trigger: captureCount)
+            .sheet(isPresented: $showSetup) { CalibrationSetupView() }
+            .onAppear {
+                // The first time, show how to set up the X-T50 before anything else.
+                if CameraManager.isDemo {
+                    showSetup = UserDefaults.standard.bool(forKey: "demoCalibrationSetup")
+                } else if !setupSeen {
+                    setupSeen = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showSetup = true }
+                }
+            }
         }
     }
 
@@ -261,7 +273,7 @@ struct CalibrationModeView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 instruction(1, "Aim the phone at what you're about to photograph and tap Capture.")
-                instruction(2, "Take that shot on the X-T50 with the auto mode lever at AUTO, whenever you're ready. The framing only needs to be close.")
+                instruction(2, "Take that shot on the X-T50 set up for matching: auto mode selector lever at AUTO, exposure compensation dial at 0, flash down. The framing only needs to be close.")
                 instruction(3, "Repeat in a few kinds of light. Captures are kept, so copy the photos over whenever suits you and match them up in Compare.")
             }
 
@@ -293,6 +305,12 @@ struct CalibrationModeView: View {
                     }
                 }
             }
+
+            Button { showSetup = true } label: {
+                Text("How to set up the X-T50 ›").font(Theme.mono(12, .bold))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.signalText)
 
             HStack(spacing: 10) {
                 Button("Compare with X-T50 photos") { showCompare = true }
@@ -352,6 +370,83 @@ struct CalibrationModeView: View {
         camera.captureJPEG { data in
             Task { @MainActor in CalibrationStore.shared.add(ev: ev, phone: phone, jpeg: data) }
         }
+    }
+}
+
+// MARK: - Setting up the camera
+
+/// How to set the X-T50 for the matching shots: its own meter chooses the exposure, with nothing added on top.
+/// Wording comes from the control descriptions already checked against the owner's manual.
+struct CalibrationSetupView: View {
+    var showsDone = true
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var selected: CameraControl? = .autoLever
+
+    static let steps: [ControlStep] = [
+        ControlStep(
+            control: .autoLever,
+            title: "Auto mode selector lever → AUTO",
+            detail: "Top plate, by the shutter speed dial. In AUTO the camera decides the shutter speed, aperture and ISO from its own meter, which is exactly what the app compares with. The shutter speed dial and aperture positions don't matter while it's in AUTO.",
+            link: .shootingMode),
+        ControlStep(
+            control: .expCompDial,
+            title: "Exposure compensation dial → 0",
+            detail: "Top plate, far right. At 0 the photo shows what the meter itself chose, with nothing made brighter or darker on purpose.",
+            link: .exposureComp),
+        ControlStep(
+            control: .flashLever,
+            title: "Flash down",
+            detail: "Leave the flash closed (don't flip the ⚡ flash pop-up lever). A flash photo doesn't show the scene's own light, so the app skips it.",
+            link: .flash),
+        ControlStep(
+            control: .shutterButton,
+            title: "Same scene, soon after",
+            detail: "Point at roughly what the phone captured, half-press to focus and meter, then press fully. Take it within a few minutes, before the light changes.",
+            link: .parts),
+    ]
+
+    var body: some View {
+        if showsDone {
+            NavigationStack { content.toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            } }
+            .tint(Color.accentColor)
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Set up for matching").specHeading()
+                    Text("For these shots, let the camera's meter choose the exposure. You'll set everything by hand again afterwards.")
+                        .font(.footnote).foregroundStyle(Theme.inkMuted)
+                    CameraDiagram(highlight: selected)
+                    VStack(spacing: 0) {
+                        ForEach(Array(Self.steps.enumerated()), id: \.element.id) { index, step in
+                            StepRow(number: index + 1, step: step, selected: selected == step.control,
+                                    onManual: { openURL($0) }) {
+                                withAnimation(.snappy) { selected = step.control }
+                            }
+                        }
+                    }
+                }
+                .card()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Already in P, A or S?").font(Theme.mono(12, .bold)).textCase(.uppercase)
+                    Text("That works too: the meter still picks the exposure, and the app reads its choice from the photo and takes out any exposure compensation. Photos taken in M are judged by how bright they came out instead, which is less exact.")
+                        .font(.footnote).foregroundStyle(Theme.inkMuted)
+                }
+                .card()
+            }
+            .padding(16)
+        }
+        .background(Theme.ground)
+        .navigationTitle("Set up the X-T50")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -418,6 +513,11 @@ struct CalibrationView: View {
                     } label: {
                         Label("Open calibration mode", systemImage: "scope")
                     }
+                }
+                NavigationLink {
+                    CalibrationSetupView(showsDone: false)
+                } label: {
+                    Label("How to set up the X-T50", systemImage: "dial.low")
                 }
                 Text(store.references.isEmpty
                      ? "No references yet. In calibration mode, capture the scene with the phone, then take the same shot on the X-T50."

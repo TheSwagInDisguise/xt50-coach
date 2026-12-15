@@ -67,6 +67,8 @@ shot 38-challenge-check -demoShot landscape -demoEV 14 -demoChallenges 6 -demoCh
 shot 39-challenge-card  -demoShot landscape -demoEV 14 -demoChallenges 6 -demoDetent large -demoScroll challenge
 shot 40-japan-challenges -demoShot landscape -demoEV 14 -demoJapanDay 4 -demoReminder YES
 shot 41-japan-card      -demoShot landscape -demoEV 14 -demoJapanDay 4 -demoDetent large -demoScroll challenge
+shot 42-calibration-via-settings -demoShot everyday -demoEV 7 -demoCalibrationViaSettings YES
+shot 43-calibration-setup -demoShot everyday -demoEV 7 -demoCalibrationViaSettings YES -demoCalibrationSetup YES
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium

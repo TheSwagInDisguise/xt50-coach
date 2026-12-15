@@ -152,10 +152,7 @@ struct ContentView: View {
             switch modal {
             case .settings:
                 SettingsView(lensID: $lensID, aiEnabled: $aiEnabled, providerID: $providerID,
-                             onCalibrate: {
-                                 self.modal = nil
-                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showCalibration = true }
-                             },
+                             onCalibrate: { openCalibrationFromSettings() },
                              onWalkthrough: {
                                  self.modal = nil
                                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.modal = .walkthrough }
@@ -238,7 +235,7 @@ struct ContentView: View {
                 if CameraManager.isDemo {
                     DemoSceneView(shot: shot)
                 } else {
-                    CameraPreview(session: camera.session) { camera.previewLayer = $0 }
+                    CameraPreview(session: camera.session, isActive: !showCalibration) { camera.previewLayer = $0 }
                 }
                 ThirdsGrid()
             }
@@ -554,6 +551,12 @@ struct ContentView: View {
 
     // MARK: Screenshot automation (demo mode only)
 
+    /// Settings → Match your X-T50 → Open calibration mode: close Settings, then cover the screen.
+    private func openCalibrationFromSettings() {
+        modal = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showCalibration = true }
+    }
+
     private func applyDemoState() {
         guard CameraManager.isDemo else { return }
         let defaults = UserDefaults.standard
@@ -610,6 +613,11 @@ struct ContentView: View {
                     modal = .journal
                 }
                 if defaults.bool(forKey: "demoCalibration") { showCalibration = true }
+                // Screenshots: the same path as Settings → Match your X-T50 → Open calibration mode.
+                if defaults.bool(forKey: "demoCalibrationViaSettings") {
+                    modal = .settings
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { openCalibrationFromSettings() }
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     scrollTarget = defaults.string(forKey: "demoScroll")
                 }
