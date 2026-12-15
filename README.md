@@ -79,8 +79,8 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/35-light-result.png" width="250"> | <img src="docs/screenshots/36-folded-cards.png" width="250"> | <img src="docs/screenshots/37-challenges.png" width="250"> |
 | **Checking a challenge photo** | **Today's challenge** | **A day in Japan** |
 | <img src="docs/screenshots/38-challenge-check.png" width="250"> | <img src="docs/screenshots/39-challenge-card.png" width="250"> | <img src="docs/screenshots/40-japan-challenges.png" width="250"> |
-| **Japan day on the coach sheet** | | |
-| <img src="docs/screenshots/41-japan-card.png" width="250"> | | |
+| **Japan day on the coach sheet** | **Setting up for calibration** | |
+| <img src="docs/screenshots/41-japan-card.png" width="250"> | <img src="docs/screenshots/43-calibration-setup.png" width="250"> | |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 

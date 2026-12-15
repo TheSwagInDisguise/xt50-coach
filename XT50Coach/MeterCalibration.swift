@@ -424,7 +424,7 @@ struct CalibrationSetupView: View {
                     Text("Set up for matching").specHeading()
                     Text("For these shots, let the camera's meter choose the exposure. You'll set everything by hand again afterwards.")
                         .font(.footnote).foregroundStyle(Theme.inkMuted)
-                    CameraDiagram(highlight: selected)
+                    CameraDiagram(highlight: selected, showsLegend: false)
                     VStack(spacing: 0) {
                         ForEach(Array(Self.steps.enumerated()), id: \.element.id) { index, step in
                             StepRow(number: index + 1, step: step, selected: selected == step.control,

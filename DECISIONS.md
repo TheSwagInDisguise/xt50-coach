@@ -2,6 +2,27 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.26.1 — Calibration mode crash and camera setup (user report)
+
+- **Crash:** the user reported that opening calibration mode crashed the app. It couldn't be reproduced: the
+  simulator has no camera, and both ways in (straight in, and Settings → Match → Open calibration mode) open
+  fine in the screenshots.
+  - The only thing that differs on a phone is that calibration mode attached a second live preview layer to the
+    capture session while the main viewfinder's preview was still attached. Two previews on one capture
+    session is the likely cause.
+  - Fix: a preview detaches straight away when it isn't wanted, and attaches on the next run-loop turn, so only
+    one preview has the session at a time. The main viewfinder lets go while calibration mode is open.
+- **Setting up the camera for matching:** the user asked for instructions on setting the dials. A "Set up the
+  X-T50" guide uses the camera drawing and step rows:
+  - auto mode selector lever to AUTO;
+  - exposure compensation dial to 0;
+  - flash down;
+  - the same scene, soon after the capture.
+
+  It also notes that P, A or S work too, and M is less exact. It opens the first time calibration mode is used,
+  and from links in calibration mode and Settings → Match your X-T50. The wording reuses control descriptions
+  already in the app, checked earlier against the manual.
+
 ## 0.26.0 — Sydney prep, a challenge a day in Japan, daily reminders (user request)
 
 - **Prep is set in Sydney:** the user practises at home before flying, so the prep briefs now describe Sydney
