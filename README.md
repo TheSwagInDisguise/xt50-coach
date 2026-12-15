@@ -23,7 +23,7 @@ Point your phone at what you want to photograph. The viewfinder fills the top of
 8. **Review a shot**: in Settings, pick one photo from your X-T50. The app reads the settings saved in it and how bright it came out, says how many stops over or under it was, and shows the shutter speed and ISO that would have been right at the same aperture, with a histogram and the share of clipped highlights and shadows.
 9. **Shot journal**: every Hold saves the suggestion, the scene type, the time and a snapshot from the phone. Later, pick your X-T50 photos and each is paired with the entry before it, showing how it came out and how far your settings were from the suggestion. Settings → Shot journal; on your phone only.
 10. **Practice mode**: guess the settings first, then see how many stops off you were and what each difference would change. **Read the light** asks only how bright each practice scene is, before any meter, and teaches the Sunny 16 rule with that scene's numbers. **Practice scenes** work without the camera: ten illustrated scenes with fixed light, a score out of 100 for each (brightness plus the setting that matters most) and a running total.
-11. **20-day challenges**: twenty photo assignments to master the camera before a trip, from a first photo in M to a hand-held night shot exposed to within a third of a stop, each with a Japan scene to look for. Take the shot on the X-T50, pick it in the app, and it checks the settings and shooting mode saved in the photo and how bright it came out, requirement by requirement. A countdown to your departure date, progress ticks and a day streak keep you going; the coach sheet shows today's challenge. Settings → 20-day challenges.
+11. **Trip challenges**: photo assignments to master the camera before and during a trip to Japan. **Before you go**: 22 challenges around Sydney, each a different kind of scene, from a first photo in M through surf, panning, silhouettes, neon and fireworks to a hand-held night shot exposed to within a third of a stop. **In Japan**: one challenge for each day of the trip (14–28 January by default; change the dates in the app). Take the shot on the X-T50, pick it in the app, and it checks the settings and shooting mode saved in the photo and how bright it came out, requirement by requirement. A countdown, progress ticks and a day streak keep you going, the coach sheet shows today's challenge, and an optional **daily reminder** names it at a time you choose. Settings → Challenges.
 12. **Ask AI (optional)**: for tricky light such as backlight, snow, sunsets or stage lighting, tap **Ask Claude** or **Ask Gemini**. It looks at the frame and the light reading and suggests adjusted settings, a metering mode and a focus tip, which can drive the camera steps.
 
 On first launch a short walkthrough (four cards: the auto mode lever, the panel and dials, tapping for steps, Hold) ends with the lens question. Reopen it from Settings → Show the walkthrough.
@@ -75,10 +75,12 @@ The app doesn't include or copy Fujifilm's manual. It opens the official pages f
 | <img src="docs/screenshots/29-depth-of-field.png" width="250"> | <img src="docs/screenshots/30-depth-portrait.png" width="250"> | <img src="docs/screenshots/31-equivalents.png" width="250"> |
 | **ND filter** | **What's moving?** | **Read the light** |
 | <img src="docs/screenshots/32-nd-filter.png" width="250"> | <img src="docs/screenshots/33-action-subject.png" width="250"> | <img src="docs/screenshots/34-read-the-light.png" width="250"> |
-| **Read the light: result** | **Teaching cards, folded** | **20-day challenges** |
+| **Read the light: result** | **Teaching cards, folded** | **Challenges** |
 | <img src="docs/screenshots/35-light-result.png" width="250"> | <img src="docs/screenshots/36-folded-cards.png" width="250"> | <img src="docs/screenshots/37-challenges.png" width="250"> |
-| **Checking a challenge photo** | **Today's challenge** | |
-| <img src="docs/screenshots/38-challenge-check.png" width="250"> | <img src="docs/screenshots/39-challenge-card.png" width="250"> | |
+| **Checking a challenge photo** | **Today's challenge** | **A day in Japan** |
+| <img src="docs/screenshots/38-challenge-check.png" width="250"> | <img src="docs/screenshots/39-challenge-card.png" width="250"> | <img src="docs/screenshots/40-japan-challenges.png" width="250"> |
+| **Japan day on the coach sheet** | | |
+| <img src="docs/screenshots/41-japan-card.png" width="250"> | | |
 
 Taken in the iOS Simulator in demo mode: there's no camera there, so the app shows an illustrated scene and a fixed light reading. CI regenerates them on every build (see the `screenshots` artifact), or run `scripts/screenshots.sh` on a Mac.
 

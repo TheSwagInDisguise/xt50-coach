@@ -4,6 +4,7 @@
 
 | Version | Features |
 |---|---|
+| 0.26.0 | Challenges reworked for the trip: 22 prep challenges set around Sydney, each a different kind of scene (panning, silhouettes and fireworks added); one challenge for each day in Japan (14–28 January, editable); optional daily reminders naming the day's challenge |
 | 0.25.0 | 20-day challenges for the Japan trip: twenty photo assignments from a first manual shot to a hand-held night shot within ⅓ stop, each ticked off by picking the X-T50 photo (settings, M mode and brightness read from the file); countdown, progress ticks, streak, and a "today's challenge" card in the coach sheet |
 | 0.24.0 | Consistency pass: every list screen (Settings, manual, journal, review, lenses, calibration) in the spec-sheet style with mono ruled headings and square groups; mono navigation titles; depth of field, same-light and ND cards fold to one line with their key number; practice guesses shown like the panel |
 | 0.23.0 | Read the light: a drill for judging light levels without a meter, with the Sunny 16 rule. The camera drawing's top view is mirrored so the lens points up, seen from behind like the rear view |

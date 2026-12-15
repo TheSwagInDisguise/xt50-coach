@@ -196,7 +196,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ChallengesView(lens: CustomLens.allLenses(customLenses).first { $0.id == lensID } ?? Lens.all[0])
                     } label: {
-                        Label("20-day challenges", systemImage: "flag.checkered")
+                        Label("Challenges", systemImage: "flag.checkered")
                     }
                 } footer: {
                     Text("Match: capture a few scenes with the phone, take the same shots on the camera, and the app learns how far its light readings are from your X-T50's. Review: pick one X-T50 photo to see how far over or under it was and what would have been right.")
