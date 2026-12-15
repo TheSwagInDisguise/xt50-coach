@@ -2,6 +2,27 @@
 
 Newest first. Each entry: what was decided, the alternatives, and why.
 
+## 0.26.0 — Sydney prep, a challenge a day in Japan, daily reminders (user request)
+
+- **Prep is set in Sydney:** the user practises at home before flying, so the prep briefs now describe Sydney
+  summer scenes (café, coastal walk, surf, harbour, arcades, Chinatown, New Year's Eve fireworks). Each one is a
+  different kind of scene. Three were added for variety: panning (1/15 to 1/60), silhouettes, and fireworks
+  (1 s or longer, f/8 or narrower, ISO 400 or lower). The set is now 22, with "Departure check" last.
+- **Japan, 14 to 28 January 2027:** fifteen challenges, one per day, each written to work wherever the user is
+  that day, because the itinerary isn't known. The dates default to the user's and can be changed. Day 1 is the
+  first day; past day 15 a longer trip gets "free days". Japan challenges can be done on any day, and the coach
+  card and the reminder name the day's one.
+- **Daily reminders (new permission):** these are local notifications at a time the user picks (default 8:30).
+  They need the user's permission, asked once when the toggle is switched on. No Info.plist entry is needed for
+  local notifications.
+  - Each day's text names that day's challenge, so the app plans one notification per date rather than a single
+    repeating one.
+  - The plan is rebuilt whenever progress, the trip dates or the reminder settings change, and when the app
+    comes to the front. It runs until the trip's last day, capped at 60 (iOS keeps 64 per app).
+  - Dates carry no time zone, so a reminder fires at the same clock time in Sydney and in Japan.
+- **Old 0.25 departure date dropped:** the 0.25 default of "20 days after first opening" is replaced by the
+  trip dates above, stored under new keys.
+
 ## 0.25.0 — 20-day challenges (user request)
 
 - **Why:** the user leaves for Japan in about 20 days and wants a reason to shoot every day. Twenty challenges,

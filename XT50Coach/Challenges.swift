@@ -136,89 +136,6 @@ struct Challenge: Identifiable, Equatable {
         }
     }
 
-    /// Twenty days, from first manual photo to a night shot exposed to within a third of a stop.
-    static let all: [Challenge] = [
-        .init(id: 1, title: "First manual photo",
-              brief: "Anything on your street. The point is to set all three numbers yourself and see the photo come out right.",
-              how: "Auto mode lever off AUTO, shutter dial and aperture to numbers (M). Point the app at the scene, copy its settings, take the shot.",
-              requirements: [.manualMode, .exposure(-1...1)]),
-        .init(id: 2, title: "Clean daylight",
-              brief: "Kyoto temple courtyards in daylight have plenty of light. Learn to keep ISO at the bottom when you can.",
-              how: "ISO 125 or 200, then balance with the shutter speed. Check the exposure scale in the viewfinder sits near 0.",
-              requirements: [.manualMode, .isoAtMost(200), .exposure(-1...1)]),
-        .init(id: 3, title: "Wide open",
-              brief: "One dish at a street-food stall, the rest melting away. The widest aperture gives the softest background.",
-              how: "Open the aperture all the way (smallest f-number), get close, then set the shutter for the light.",
-              requirements: [.manualMode, .wideOpen, .exposure(-1...1)]),
-        .init(id: 4, title: "Front to back sharp",
-              brief: "Rows of torii gates going back into the hill: everything should be sharp, from the nearest post to the last.",
-              how: "Aperture f/8 or narrower. Use the depth of field card's hyperfocal tip for where to focus.",
-              requirements: [.manualMode, .apertureAtLeast(8), .exposure(-1...1)]),
-        .init(id: 5, title: "Freeze it",
-              brief: "Trains arriving, cyclists, people crossing at Shibuya. Practise stopping motion dead.",
-              how: "Shutter 1/500 or faster, then open the aperture or raise ISO until the exposure is right.",
-              requirements: [.manualMode, .shutterAtMost(1.0 / 500), .exposure(-1...1)]),
-        .init(id: 6, title: "Let it flow",
-              brief: "Koi in a garden pond, traffic at dusk, a stream: let the movement blur while the rest stays still.",
-              how: "Shutter 1/8 or slower. Brace the camera on a wall or rail, close the aperture and keep ISO low to slow it down.",
-              requirements: [.manualMode, .shutterAtLeast(1.0 / 8), .exposure(-1.5...1.5)]),
-        .init(id: 7, title: "Long end",
-              brief: "Stacked signs and rooftops in a Tokyo street look denser from far away. Zoom all the way in.",
-              how: "Zoom to the long end. The app's widest aperture follows the zoom; watch the shutter stays above the hand-holding limit.",
-              requirements: [.manualMode, .teleEnd, .exposure(-1...1)]),
-        .init(id: 8, title: "Wide end",
-              brief: "Narrow alleys and shrine interiors: step in close and get it all in.",
-              how: "Zoom all the way out and stand close to something in the foreground.",
-              requirements: [.manualMode, .wideEnd, .exposure(-1...1)]),
-        .init(id: 9, title: "Nailed it",
-              brief: "Any scene, exposure exactly right. This is the skill that makes everything else easy.",
-              how: "Use the app's reading, then check the camera's exposure scale and histogram before you press.",
-              requirements: [.manualMode, .exposure(-0.3...0.3)]),
-        .init(id: 10, title: "Sunny 16",
-              brief: "No meter, no app: in full sun the light is predictable. A useful trick when your phone is in your bag.",
-              how: "Bright sun only. f/16, shutter at 1 over the ISO (ISO 125 → 1/125, ISO 250 → 1/250). Take it without looking at a meter.",
-              requirements: [.manualMode, .sunny16, .exposure(-1...1)]),
-        .init(id: 11, title: "Neon nights",
-              brief: "Dotonbori and Shinjuku at night are bright but not daylight-bright. High ISO is fine; blur is not.",
-              how: "Keep the shutter at the hand-holding limit or faster and let ISO rise to 1600 or more. No flash.",
-              requirements: [.manualMode, .isoAtLeast(1600), .flash(false), .exposure(-1...1)]),
-        .init(id: 12, title: "How slow can you go",
-              brief: "Dim temple halls and evening streets: the stabiliser lets you hand-hold slower than you think.",
-              how: "Shutter 1/30 or slower, hand-held, ISO 1600 or lower. Breathe out, press gently, take three.",
-              requirements: [.manualMode, .shutterAtLeast(1.0 / 30), .isoAtMost(1600), .exposure(-1...1)]),
-        .init(id: 13, title: "Bright on purpose",
-              brief: "White walls, pale stone, a snowy garden: the meter makes them grey. Make them bright.",
-              how: "Expose 1 to 2 stops brighter than the app's reading: slow the shutter or open up.",
-              requirements: [.manualMode, .exposure(0.7...2)]),
-        .init(id: 14, title: "Dark on purpose",
-              brief: "A single paper lantern in a dark lane. Let the shadows go black.",
-              how: "Expose 1 to 2 stops darker than the app's reading, or spot-meter the lantern itself.",
-              requirements: [.manualMode, .exposure(-2 ... -0.7)]),
-        .init(id: 15, title: "Hold the highlights",
-              brief: "Bright skies over the city: keep the brightest parts from turning pure white.",
-              how: "In bright light, take a shot and check the histogram. If it's piled up on the right, darken by a third of a stop and try again.",
-              requirements: [.manualMode, .shutterAtMost(1.0 / 250), .highlightsAtMost(0.01)]),
-        .init(id: 16, title: "Fill flash",
-              brief: "A friend in front of a bright sky or under a shady tree: a little flash lights the face.",
-              how: "Follow the app's flash steps (flash lever, then the flash readout). Keep the shutter at the flash sync speed or slower.",
-              requirements: [.manualMode, .flash(true), .exposure(-1...1)]),
-        .init(id: 17, title: "No flash indoors",
-              brief: "Many temples and museums don't allow flash. Get the shot with an open aperture and higher ISO.",
-              how: "Indoors, aperture wide open or close to it, ISO 800 or more, no flash.",
-              requirements: [.manualMode, .isoAtLeast(800), .flash(false), .exposure(-1...1)]),
-        .init(id: 18, title: "Portrait, long and open",
-              brief: "The softest background your lens can give: zoom in and open up. Ideal for portraits in front of busy streets.",
-              how: "Zoom to the long end, widest aperture there, a few metres from your subject with the background far behind.",
-              requirements: [.manualMode, .teleEnd, .wideOpen, .exposure(-1...1)]),
-        .init(id: 19, title: "Blue hour",
-              brief: "Twenty minutes after sunset the sky goes deep blue and the city lights come on. Tripod or a steady wall.",
-              how: "Night (tripod) in the app: shutter 1 s or slower, ISO 400 or lower, 2 s self-timer.",
-              requirements: [.manualMode, .shutterAtLeast(1), .isoAtMost(400), .exposure(-1...1)]),
-        .init(id: 20, title: "Departure check",
-              brief: "Night, hand-held, exposure within a third of a stop. If you can do this, you're ready for Japan.",
-              how: "After dark, hand-held: shutter 1/30 or slower, ISO 800 or higher, and get the exposure exactly right.",
-              requirements: [.manualMode, .shutterAtLeast(1.0 / 30), .isoAtLeast(800), .exposure(-0.3...0.3)]),
-    ]
 }
 
 // MARK: - Reading a photo
@@ -262,8 +179,8 @@ struct ChallengeProgress: Equatable {
         }.joined(separator: ";")
     }
 
-    /// The first challenge not yet done, in order.
-    var next: Challenge? { Challenge.all.first { done[$0.id] == nil } }
+    /// The first prep challenge not yet done, in order.
+    var next: Challenge? { Challenge.prep.first { done[$0.id] == nil } }
 
     /// Consecutive days, ending today or yesterday, with at least one challenge completed.
     func streak(today: Date = .now, calendar: Calendar = .current) -> Int {
@@ -286,40 +203,32 @@ struct ChallengeProgress: Equatable {
 
 // MARK: - Screens
 
-/// The 20-day plan: countdown, progress, and the list of challenges.
+/// The plan: countdown, daily reminder, the prep challenges at home and one challenge per day in Japan.
 struct ChallengesView: View {
     let lens: Lens
     @AppStorage("challengeProgress") private var stored = ""
-    @AppStorage("departureDate") private var departure = 0.0
-    @State private var showDate = false
+    @AppStorage("tripStart") private var tripStart = 0.0
+    @AppStorage("tripEnd") private var tripEnd = 0.0
+    @AppStorage(ChallengeReminders.onKey) private var reminderOn = false
+    @AppStorage(ChallengeReminders.minutesKey) private var reminderMinutes = ChallengeReminders.defaultMinutes
+    @State private var showDates = false
+    @State private var notificationsDenied = false
     @State private var openID: Int?
 
     private var progress: ChallengeProgress { ChallengeProgress(stored) }
-    private var departureDate: Date {
-        departure > 0 ? Date(timeIntervalSince1970: departure) : Calendar.current.date(byAdding: .day, value: 20, to: .now)!
-    }
+    private var trip: Trip { Trip(stored: tripStart, tripEnd) }
 
     var body: some View {
+        let inJapan = trip.day() != nil || trip.isOver()
         List {
-            SpecSection {
-                header
-            }
-            SpecSection("Challenges · \(progress.done.count) of \(Challenge.all.count)") {
-                ForEach(Challenge.all) { challenge in
-                    Button { openID = challenge.id } label: {
-                        HStack {
-                            ChallengeRow(challenge: challenge, done: progress.done[challenge.id] != nil,
-                                         isNext: progress.next == challenge, settings: progress.settings[challenge.id])
-                            Spacer(minLength: 4)
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Theme.inkMuted)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            } footer: {
-                Text("Take the photo on your X-T50, then pick it here: the app checks the settings saved in the photo and how bright it came out. Do them in any order; one a day gets you through before you leave.")
+            SpecSection { header }
+            reminderSection
+            if inJapan {
+                japanSection
+                prepSection
+            } else {
+                prepSection
+                japanSection
             }
         }
         .specForm()
@@ -330,77 +239,170 @@ struct ChallengesView: View {
                 ChallengeDetail(challenge: challenge, lens: lens, stored: $stored)
             }
         }
+        .task(id: "\(stored)|\(tripStart)|\(tripEnd)|\(reminderOn)|\(reminderMinutes)") {
+            ChallengeReminders.refresh()
+        }
         .onAppear {
-            if departure == 0 { departure = departureDate.timeIntervalSince1970 }
-            applyDemo()
+            guard CameraManager.isDemo else { return }
+            let open = UserDefaults.standard.integer(forKey: "demoChallenge")
+            if open > 0 { openID = open }
         }
     }
 
     private var header: some View {
-        let left = ChallengeProgress.daysLeft(until: departureDate)
+        let day = trip.day()
+        let left = trip.daysUntil()
+        let streak = progress.streak()
+        let ticks = day != nil || trip.isOver() ? Challenge.japan : Challenge.prep
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(left > 0 ? "\(left)" : "GO").font(Theme.mono(44, .bold)).monospacedDigit()
-                    Text(left == 1 ? "DAY TO JAPAN" : left > 0 ? "DAYS TO JAPAN" : "ENJOY JAPAN")
+                    Text(day.map { "D\($0)" } ?? (left > 0 ? "\(left)" : "✓"))
+                        .font(Theme.mono(44, .bold)).monospacedDigit()
+                    Text(day.map { "IN JAPAN · DAY \($0) OF \(trip.length())" }
+                         ?? (left == 1 ? "DAY TO JAPAN" : left > 0 ? "DAYS TO JAPAN" : "HOME AGAIN"))
                         .font(Theme.label).foregroundStyle(Theme.inkMuted)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(progress.streak())").font(Theme.mono(44, .bold)).monospacedDigit()
-                        .foregroundStyle(progress.streak() > 0 ? Theme.signalText : Theme.ink)
+                    Text("\(streak)").font(Theme.mono(44, .bold)).monospacedDigit()
+                        .foregroundStyle(streak > 0 ? Theme.signalText : Theme.ink)
                     Text("DAY STREAK").font(Theme.label).foregroundStyle(Theme.inkMuted)
                 }
             }
-            ProgressTicks(total: Challenge.all.count, done: Set(progress.done.keys))
+            ProgressTicks(ids: ticks.map(\.id), done: Set(progress.done.keys))
                 .frame(height: 14)
-                .accessibilityLabel("\(progress.done.count) of \(Challenge.all.count) challenges done")
+                .accessibilityLabel("\(ticks.filter { progress.done[$0.id] != nil }.count) of \(ticks.count) done")
             Button {
-                withAnimation(.snappy) { showDate.toggle() }
+                withAnimation(.snappy) { showDates.toggle() }
             } label: {
-                Text("Leaving \(departureDate.formatted(date: .abbreviated, time: .omitted)) ›")
-                    .font(Theme.mono(12, .medium))
+                Text("Japan \(trip.dates) ›").font(Theme.mono(12, .medium))
             }
             .buttonStyle(.plain)
             .foregroundStyle(Theme.signalText)
-            if showDate {
-                DatePicker("Departure", selection: Binding(
-                    get: { departureDate },
-                    set: { departure = $0.timeIntervalSince1970 }), in: Date.now..., displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .tint(Theme.signal)
+            if showDates {
+                DatePicker("First day", selection: Binding(
+                    get: { trip.start },
+                    set: { tripStart = $0.timeIntervalSince1970; if tripEnd == 0 { tripEnd = trip.end.timeIntervalSince1970 } }),
+                           displayedComponents: .date)
+                DatePicker("Last day", selection: Binding(
+                    get: { trip.end },
+                    set: { tripEnd = $0.timeIntervalSince1970; if tripStart == 0 { tripStart = trip.start.timeIntervalSince1970 } }),
+                           in: trip.start..., displayedComponents: .date)
             }
         }
+        .font(Theme.mono(13))
         .padding(.vertical, 6)
     }
 
-    /// Screenshots: `-demoChallenges N` marks the first N challenges done, one a day up to today.
-    private func applyDemo() {
-        guard CameraManager.isDemo else { return }
-        let n = UserDefaults.standard.integer(forKey: "demoChallenges")
-        guard n > 0 else { return }
-        var p = ChallengeProgress()
-        let samples = ["f/8 · 1/250 · ISO 125", "f/5.6 · 1/500 · ISO 200", "f/3.5 · 1/320 · ISO 125",
-                       "f/11 · 1/125 · ISO 200", "f/4 · 1/1000 · ISO 400", "f/16 · 1/4 · ISO 125"]
-        for i in 0..<min(n, Challenge.all.count) {
-            p.done[i + 1] = Calendar.current.date(byAdding: .day, value: i - n + 1, to: .now)!
-            p.settings[i + 1] = samples[i % samples.count]
+    private var reminderSection: some View {
+        SpecSection("Daily reminder") {
+            Toggle("Remind me each day", isOn: Binding(
+                get: { reminderOn },
+                set: { on in
+                    guard on else { reminderOn = false; return }
+                    if CameraManager.isDemo { reminderOn = true; return }
+                    ChallengeReminders.requestPermission { granted in
+                        reminderOn = granted
+                        notificationsDenied = !granted
+                    }
+                }))
+            if reminderOn {
+                DatePicker("At", selection: Binding(
+                    get: { Calendar.current.date(bySettingHour: reminderMinutes / 60, minute: reminderMinutes % 60,
+                                                 second: 0, of: .now) ?? .now },
+                    set: {
+                        let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                        reminderMinutes = (c.hour ?? 8) * 60 + (c.minute ?? 30)
+                    }), displayedComponents: .hourAndMinute)
+            }
+        } footer: {
+            Text(notificationsDenied
+                 ? "Notifications are off for X-T50 Coach. Turn them on in the iPhone's Settings app, under Notifications."
+                 : "One notification a day naming that day's challenge, at the same clock time in Sydney and in Japan, until the trip ends.")
         }
-        stored = p.stored
-        departure = Calendar.current.date(byAdding: .day, value: 20 - n, to: .now)!.timeIntervalSince1970
-        let open = UserDefaults.standard.integer(forKey: "demoChallenge")
-        if open > 0 { openID = open }
+    }
+
+    private var prepSection: some View {
+        let done = Challenge.prep.filter { progress.done[$0.id] != nil }.count
+        let next = trip.daysUntil() > 0 ? progress.next : nil
+        return SpecSection("Before you go · \(done) of \(Challenge.prep.count)") {
+            ForEach(Challenge.prep) { row($0, isToday: next == $0) }
+        } footer: {
+            Text("A different kind of scene each time, around Sydney. Take the photo on your X-T50, then pick it here: the app checks the settings saved in the photo and how bright it came out. Any order; \"Today\" marks the first one not done yet.")
+        }
+    }
+
+    private var japanSection: some View {
+        let done = Challenge.japan.filter { progress.done[$0.id] != nil }.count
+        let today = trip.day().flatMap(Trip.challenge(forDay:))
+        return SpecSection("In Japan · \(done) of \(Challenge.japan.count)") {
+            ForEach(Challenge.japan) { row($0, isToday: today == $0) }
+        } footer: {
+            Text("One for each day, \(trip.dates), written to work wherever you are that day. The day's challenge is marked \"Today\", shown on the coach screen and named in the reminder; you can do any of them on any day.")
+        }
+    }
+
+    private func row(_ challenge: Challenge, isToday: Bool) -> some View {
+        Button { openID = challenge.id } label: {
+            HStack {
+                ChallengeRow(challenge: challenge, done: progress.done[challenge.id] != nil,
+                             isNext: isToday, settings: progress.settings[challenge.id])
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.inkMuted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
-/// Twenty square ticks, filled for each challenge done.
+/// Screenshots: sample progress and trip dates relative to the day the screenshots are taken.
+/// `-demoChallenges N` marks the first N prep challenges done, one a day up to today, with the trip 16 days out.
+/// `-demoJapanDay D` puts today on day D in Japan, with every prep challenge and the days before D done.
+/// `-demoReminder YES` turns the daily reminder on (without asking iOS).
+enum ChallengeDemo {
+    static func apply(_ defaults: UserDefaults = .standard) {
+        let n = defaults.integer(forKey: "demoChallenges")
+        let japanDay = defaults.integer(forKey: "demoJapanDay")
+        guard n > 0 || japanDay > 0 else { return }
+        let cal = Calendar.current
+        let samples = ["f/8 · 1/250 · ISO 125", "f/5.6 · 1/500 · ISO 200", "f/3.5 · 1/320 · ISO 125",
+                       "f/11 · 1/125 · ISO 200", "f/4 · 1/1000 · ISO 400", "f/16 · 1/4 · ISO 125"]
+        var p = ChallengeProgress()
+        let prepDone = japanDay > 0 ? Challenge.prep.count : min(n, Challenge.prep.count)
+        let start: Date
+        if japanDay > 0 {
+            start = cal.date(byAdding: .day, value: 1 - japanDay, to: .now)!
+            for d in 1..<japanDay {
+                let c = Challenge.japan[d - 1]
+                p.done[c.id] = cal.date(byAdding: .day, value: d - 1, to: start)!
+                p.settings[c.id] = samples[(d + 2) % samples.count]
+            }
+        } else {
+            start = cal.date(byAdding: .day, value: 16, to: .now)!
+        }
+        for i in 0..<prepDone {
+            let back = japanDay > 0 ? japanDay + prepDone - i : prepDone - 1 - i
+            p.done[i + 1] = cal.date(byAdding: .day, value: -back, to: .now)!
+            p.settings[i + 1] = samples[i % samples.count]
+        }
+        defaults.set(p.stored, forKey: "challengeProgress")
+        defaults.set(start.timeIntervalSince1970, forKey: "tripStart")
+        defaults.set(cal.date(byAdding: .day, value: 14, to: start)!.timeIntervalSince1970, forKey: "tripEnd")
+        defaults.set(defaults.bool(forKey: "demoReminder"), forKey: ChallengeReminders.onKey)
+    }
+}
+
+/// One square tick per challenge, filled when done.
 private struct ProgressTicks: View {
-    let total: Int
+    let ids: [Int]
     let done: Set<Int>
 
     var body: some View {
         HStack(spacing: 3) {
-            ForEach(1...total, id: \.self) { id in
+            ForEach(ids, id: \.self) { id in
                 Rectangle()
                     .fill(done.contains(id) ? Theme.signal : Color.clear)
                     .overlay(Rectangle().strokeBorder(done.contains(id) ? Theme.signal : Theme.rule, lineWidth: 1))
@@ -417,9 +419,9 @@ private struct ChallengeRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(String(format: "%02d", challenge.id))
+            Text(challenge.label)
                 .font(Theme.mono(12, .bold))
-                .frame(width: 28, height: 22)
+                .frame(width: 34, height: 22)
                 .foregroundStyle(done ? Theme.onSignal : Theme.ink)
                 .background(done ? Theme.signal : .clear)
                 .overlay(Rectangle().strokeBorder(done ? Theme.signal : Theme.rule, lineWidth: 1))
@@ -438,7 +440,7 @@ private struct ChallengeRow: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(done ? "Done" : isNext ? "Next" : "")
+        .accessibilityValue(done ? "Done" : isNext ? "Today" : "")
     }
 }
 
@@ -500,7 +502,7 @@ struct ChallengeDetail: View {
             }
         }
         .specForm()
-        .navigationTitle(String(format: "Challenge %02d", challenge.id))
+        .navigationTitle(challenge.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: picked) { _, item in load(item) }
         .onAppear(perform: applyDemo)
@@ -570,27 +572,39 @@ struct ChallengeDetail: View {
     }
 }
 
-/// Coach-sheet card: today's challenge and the countdown, one tap from the plan.
+/// Coach-sheet card: today's challenge, at home or in Japan, one tap from the plan.
 struct ChallengeCard: View {
     let onOpen: () -> Void
     @AppStorage("challengeProgress") private var stored = ""
-    @AppStorage("departureDate") private var departure = 0.0
+    @AppStorage("tripStart") private var tripStart = 0.0
+    @AppStorage("tripEnd") private var tripEnd = 0.0
 
     var body: some View {
         let progress = ChallengeProgress(stored)
+        let trip = Trip(stored: tripStart, tripEnd)
+        let streak = progress.streak()
         Button(action: onOpen) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("TODAY'S CHALLENGE · \(progress.done.count)/\(Challenge.all.count)")
-                        .font(Theme.mono(11, .bold)).foregroundStyle(Theme.inkMuted)
-                    Text(progress.next?.title ?? "All done. Pack the camera.")
-                        .font(Theme.mono(16, .bold)).foregroundStyle(Theme.ink)
-                    if departure > 0 {
-                        let left = ChallengeProgress.daysLeft(until: Date(timeIntervalSince1970: departure))
-                        if left > 0 {
-                            Text("\(left) days to Japan · \(progress.streak()) day streak")
-                                .font(Theme.mono(11)).foregroundStyle(Theme.signalText)
-                        }
+                    if let day = trip.day() {
+                        let challenge = Trip.challenge(forDay: day)
+                        Text("JAPAN · DAY \(day) OF \(trip.length())").font(Theme.mono(11, .bold)).foregroundStyle(Theme.inkMuted)
+                        Text(challenge?.title ?? "Free day: redo any challenge").font(Theme.mono(16, .bold)).foregroundStyle(Theme.ink)
+                        Text(challenge.map { progress.done[$0.id] != nil } == true ? "Done today ✓" : "\(streak) day streak")
+                            .font(Theme.mono(11)).foregroundStyle(Theme.signalText)
+                    } else if trip.isOver() {
+                        let done = Challenge.japan.filter { progress.done[$0.id] != nil }.count
+                        Text("CHALLENGES").font(Theme.mono(11, .bold)).foregroundStyle(Theme.inkMuted)
+                        Text("\(done) of \(Challenge.japan.count) Japan days shot").font(Theme.mono(16, .bold)).foregroundStyle(Theme.ink)
+                    } else {
+                        let done = Challenge.prep.filter { progress.done[$0.id] != nil }.count
+                        let left = trip.daysUntil()
+                        Text("TODAY'S CHALLENGE · \(done)/\(Challenge.prep.count)")
+                            .font(Theme.mono(11, .bold)).foregroundStyle(Theme.inkMuted)
+                        Text(progress.next?.title ?? "All done. Pack the camera.")
+                            .font(Theme.mono(16, .bold)).foregroundStyle(Theme.ink)
+                        Text("\(left == 1 ? "1 day" : "\(left) days") to Japan · \(streak) day streak")
+                            .font(Theme.mono(11)).foregroundStyle(Theme.signalText)
                     }
                 }
                 Spacer()

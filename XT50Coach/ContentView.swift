@@ -221,7 +221,7 @@ struct ContentView: View {
             if !lensConfirmed && !CameraManager.isDemo { modal = walkthroughSeen ? .lens : .walkthrough }
         }
         .onChange(of: phase) { _, newPhase in
-            if newPhase == .active { camera.start() } else if newPhase == .background { camera.stop() }
+            if newPhase == .active { camera.start(); ChallengeReminders.refresh() } else if newPhase == .background { camera.stop() }
         }
         .onChange(of: shot) { _, _ in
             revealed = false
@@ -563,6 +563,7 @@ struct ContentView: View {
             zoomPositions = ""
             customLenses = ""
             actionSubjectID = defaults.string(forKey: "demoSubject") ?? ActionSubject.sport.rawValue
+            ChallengeDemo.apply(defaults)
             if defaults.bool(forKey: "demoCustomLens") {
                 let demo = CustomLens(id: "custom-demo", name: "Viltrox 75mm f/1.2", shortest: 75, longest: 75,
                                       widest: 1.2, widestTele: 1.2, hasRing: true)
@@ -602,7 +603,8 @@ struct ContentView: View {
                 if defaults.bool(forKey: "demoWalkthrough") { modal = .walkthrough }
                 if defaults.bool(forKey: "demoDrill") { modal = .drill }
                 if defaults.bool(forKey: "demoLightDrill") { modal = .lightDrill }
-                if defaults.integer(forKey: "demoChallenges") > 0 { modal = .challenges }
+                if defaults.integer(forKey: "demoChallenges") > 0 || defaults.integer(forKey: "demoJapanDay") > 0,
+                   defaults.string(forKey: "demoScroll") == nil { modal = .challenges }
                 if defaults.bool(forKey: "demoJournal") {
                     JournalStore.shared.loadDemo()
                     modal = .journal

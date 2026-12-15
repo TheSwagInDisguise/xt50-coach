@@ -62,9 +62,11 @@ shot 33-action-subject  -demoShot action -demoManualShot action -demoEV 12 -demo
 shot 34-read-the-light  -demoShot everyday -demoEV 12 -demoLightDrill YES -demoLightScene 4
 shot 35-light-result    -demoShot everyday -demoEV 12 -demoLightDrill YES -demoLightScene 6 -demoLightGuess 3
 shot 36-folded-cards    -demoShot landscape -demoEV 14 -demoDetent large -demoScroll why
-shot 37-challenges      -demoShot landscape -demoEV 14 -demoChallenges 6
-shot 38-challenge-check -demoShot landscape -demoEV 14 -demoChallenges 6 -demoChallenge 7 -demoChallengeCheck YES
-shot 39-challenge-card  -demoShot landscape -demoEV 14 -demoDetent large -demoScroll challenge
+shot 37-challenges      -demoShot landscape -demoEV 14 -demoChallenges 6 -demoReminder YES
+shot 38-challenge-check -demoShot landscape -demoEV 14 -demoChallenges 6 -demoChallenge 8 -demoChallengeCheck YES
+shot 39-challenge-card  -demoShot landscape -demoEV 14 -demoChallenges 6 -demoDetent large -demoScroll challenge
+shot 40-japan-challenges -demoShot landscape -demoEV 14 -demoJapanDay 4 -demoReminder YES
+shot 41-japan-card      -demoShot landscape -demoEV 14 -demoJapanDay 4 -demoDetent large -demoScroll challenge
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium
