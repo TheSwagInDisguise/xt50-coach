@@ -69,6 +69,10 @@ shot 40-japan-challenges -demoShot landscape -demoEV 14 -demoJapanDay 4 -demoRem
 shot 41-japan-card      -demoShot landscape -demoEV 14 -demoJapanDay 4 -demoDetent large -demoScroll challenge
 shot 42-calibration-via-settings -demoShot everyday -demoEV 7 -demoCalibrationViaSettings YES
 shot 43-calibration-setup -demoShot everyday -demoEV 7 -demoCalibrationViaSettings YES -demoCalibrationSetup YES
+shot 44-learn           -demoShot everyday -demoEV 12 -demoManual YES -demoLens xc1545
+shot 45-cheat-sheet     -demoShot everyday -demoEV 12 -demoManual YES -demoLens xc1545 -demoLearn cheat
+shot 46-lesson-shutter  -demoShot everyday -demoEV 12 -demoManual YES -demoLens xc1545 -demoLearn 2
+shot 47-lesson-aperture -demoShot everyday -demoEV 12 -demoManual YES -demoLens xc1545 -demoLearn 3
 shot 14-flash-steps     -demoShot portrait -demoManualShot portrait -demoEV 7 -demoFlash YES -demoDetent large -demoStep flashLever
 xcrun simctl ui "$UDID" appearance dark
 shot 06-low-light-dark  -demoShot lowLight -demoEV 5 -demoLens xf35 -demoDetent medium

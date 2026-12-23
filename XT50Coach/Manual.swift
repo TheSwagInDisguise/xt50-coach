@@ -215,6 +215,7 @@ struct ManualView: View {
     @StateObject private var index = ManualIndex()
     @AppStorage("setupChecklistDone") private var doneRaw = ""
     @State private var page: WebPage?
+    @State private var learn: LearnRoute?
     @State private var query = ""
     @Environment(\.dismiss) private var dismiss
     var showsDoneButton = false
@@ -236,12 +237,15 @@ struct ManualView: View {
             if CameraManager.isDemo, let demoQuery = UserDefaults.standard.string(forKey: "demoManualQuery") {
                 query = demoQuery
             }
+            if CameraManager.isDemo, learn == nil, let demo = UserDefaults.standard.string(forKey: "demoLearn") {
+                learn = demo == "cheat" ? .cheatSheet : Int(demo).map { .lesson($0) }
+            }
         }
         .onChange(of: pdf.isDownloaded) { _, downloaded in
             if downloaded { index.loadIfNeeded() } else { index.reset() }
         }
         .specForm()
-        .navigationTitle("X-T50 manual")
+        .navigationTitle("Learn & manual")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsDoneButton {
@@ -249,10 +253,14 @@ struct ManualView: View {
             }
         }
         .sheet(item: $page) { SafariView(url: $0.url).ignoresSafeArea() }
+        .navigationDestination(item: $learn) { LearnDestination(route: $0) }
+        .navigationDestination(for: LearnRoute.self) { LearnDestination(route: $0) }
     }
 
     @ViewBuilder
     private var mainContent: some View {
+            LearnSection { learn = $0 }
+
             SpecSection {
                 Button {
                     page = WebPage(url: ManualLink.home.url)
